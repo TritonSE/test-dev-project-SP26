@@ -225,8 +225,6 @@ export default function HistoryTab() {
                   </span>
 
                   <span className={styles.alertText}>View this week&apos;s rankings!</span>
-
-                  <span className={styles.alertDate}>{formatMonthDay(end)}</span>
                 </button>
               )}
               {/* Keys are database ids, so React only adds new alerts instead of redrawing all of them */}
