@@ -158,6 +158,82 @@ export default function SubmitPage() {
     });
   }
 
+  function getPositionInCarousel(clientX: number, clientY: number) {
+    if (!carouselContainerRef.current) return null;
+    const rect = carouselContainerRef.current.getBoundingClientRect();
+    const photoWidth = photoRef.current?.getBoundingClientRect().width || 328;
+    const photoHeight = photoRef.current?.getBoundingClientRect().height || 332;
+
+    const contentX = clientX - rect.left - 5 - scrollX;
+    const photoIdx = Math.max(0, Math.min(photos.length - 1, Math.floor(contentX / ITEM_WIDTH)));
+    const xWithinPhoto = contentX - photoIdx * ITEM_WIDTH;
+    const xPercent = Math.max(2, Math.min(98, (xWithinPhoto / photoWidth) * 100));
+    const yPercent = Math.max(2, Math.min(98, ((clientY - rect.top) / photoHeight) * 100));
+    return { photoIdx, xPercent, yPercent };
+  }
+
+  function moveDraggingTag(clientX: number, clientY: number) {
+    const pos = getPositionInCarousel(clientX, clientY);
+    if (!pos) return;
+    const { photoIdx, xPercent, yPercent } = pos;
+    setTagsByPhoto((prev) => {
+      const fromIdx = prev.findIndex((tags) => tags?.some((t) => t.id === draggingTagId));
+      if (fromIdx === -1) return prev;
+      const next = prev.map((arr) => [...(arr ?? [])]);
+      if (fromIdx === photoIdx) {
+        next[photoIdx] = next[photoIdx].map((t) =>
+          t.id === draggingTagId ? { ...t, x: xPercent, y: yPercent } : t,
+        );
+      } else {
+        const tag = next[fromIdx].find((t) => t.id === draggingTagId);
+        if (!tag) return prev;
+        // Don't land on a photo that already has this member tagged.
+        if (next[photoIdx].some((t) => t.memberId === tag.memberId)) return prev;
+        next[fromIdx] = next[fromIdx].filter((t) => t.id !== draggingTagId);
+        next[photoIdx] = [...next[photoIdx], { ...tag, x: xPercent, y: yPercent }];
+      }
+      return next;
+    });
+  }
+
+  function beginCarouselDrag(clientX: number, clientY: number) {
+    carouselStartRef.current = {
+      x: clientX,
+      y: clientY,
+      baseScrollX: scrollX,
+    };
+    isCarouselDragging.current = false;
+  }
+
+  function moveCarouselDrag(clientX: number, clientY: number) {
+    if (!carouselStartRef.current) return;
+    const dx = clientX - carouselStartRef.current.x;
+    const dy = Math.abs(clientY - carouselStartRef.current.y);
+    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
+    isCarouselDragging.current = true;
+    didDragRef.current = true;
+    setIsDraggingCarousel(true);
+    const newScrollX = Math.max(
+      -(photos.length - 1) * ITEM_WIDTH,
+      Math.min(0, carouselStartRef.current.baseScrollX + dx),
+    );
+    setScrollX(newScrollX);
+  }
+
+  function endCarouselDrag() {
+    if (!carouselStartRef.current && !isCarouselDragging.current) return;
+    carouselStartRef.current = null;
+    if (isCarouselDragging.current || didDragRef.current) {
+      const snapIdx = Math.max(
+        0,
+        Math.min(photos.length - 1, Math.round(-scrollXRef.current / ITEM_WIDTH)),
+      );
+      setScrollX(-snapIdx * ITEM_WIDTH);
+    }
+    isCarouselDragging.current = false;
+    setIsDraggingCarousel(false);
+  }
+
   useEffect(() => {
     if (!draggingTagId) return;
 
@@ -294,44 +370,6 @@ export default function SubmitPage() {
     );
   }
 
-  function getPositionInCarousel(clientX: number, clientY: number) {
-    if (!carouselContainerRef.current) return null;
-    const rect = carouselContainerRef.current.getBoundingClientRect();
-    const photoWidth = photoRef.current?.getBoundingClientRect().width || 328;
-    const photoHeight = photoRef.current?.getBoundingClientRect().height || 332;
-
-    const contentX = clientX - rect.left - 5 - scrollX;
-    const photoIdx = Math.max(0, Math.min(photos.length - 1, Math.floor(contentX / ITEM_WIDTH)));
-    const xWithinPhoto = contentX - photoIdx * ITEM_WIDTH;
-    const xPercent = Math.max(2, Math.min(98, (xWithinPhoto / photoWidth) * 100));
-    const yPercent = Math.max(2, Math.min(98, ((clientY - rect.top) / photoHeight) * 100));
-    return { photoIdx, xPercent, yPercent };
-  }
-
-  function moveDraggingTag(clientX: number, clientY: number) {
-    const pos = getPositionInCarousel(clientX, clientY);
-    if (!pos) return;
-    const { photoIdx, xPercent, yPercent } = pos;
-    setTagsByPhoto((prev) => {
-      const fromIdx = prev.findIndex((tags) => tags?.some((t) => t.id === draggingTagId));
-      if (fromIdx === -1) return prev;
-      const next = prev.map((arr) => [...(arr ?? [])]);
-      if (fromIdx === photoIdx) {
-        next[photoIdx] = next[photoIdx].map((t) =>
-          t.id === draggingTagId ? { ...t, x: xPercent, y: yPercent } : t,
-        );
-      } else {
-        const tag = next[fromIdx].find((t) => t.id === draggingTagId);
-        if (!tag) return prev;
-        // Don't land on a photo that already has this member tagged.
-        if (next[photoIdx].some((t) => t.memberId === tag.memberId)) return prev;
-        next[fromIdx] = next[fromIdx].filter((t) => t.id !== draggingTagId);
-        next[photoIdx] = [...next[photoIdx], { ...tag, x: xPercent, y: yPercent }];
-      }
-      return next;
-    });
-  }
-
   function handlePhotoClick(e: React.MouseEvent<HTMLDivElement>) {
     if (didDragRef.current) {
       didDragRef.current = false;
@@ -341,44 +379,6 @@ export default function SubmitPage() {
     const { x, y } = getPercentPosition(e.clientX, e.clientY);
     setSearch("");
     setPendingTag({ x, y });
-  }
-
-  function beginCarouselDrag(clientX: number, clientY: number) {
-    carouselStartRef.current = {
-      x: clientX,
-      y: clientY,
-      baseScrollX: scrollX,
-    };
-    isCarouselDragging.current = false;
-  }
-
-  function moveCarouselDrag(clientX: number, clientY: number) {
-    if (!carouselStartRef.current) return;
-    const dx = clientX - carouselStartRef.current.x;
-    const dy = Math.abs(clientY - carouselStartRef.current.y);
-    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
-    isCarouselDragging.current = true;
-    didDragRef.current = true;
-    setIsDraggingCarousel(true);
-    const newScrollX = Math.max(
-      -(photos.length - 1) * ITEM_WIDTH,
-      Math.min(0, carouselStartRef.current.baseScrollX + dx),
-    );
-    setScrollX(newScrollX);
-  }
-
-  function endCarouselDrag() {
-    if (!carouselStartRef.current && !isCarouselDragging.current) return;
-    carouselStartRef.current = null;
-    if (isCarouselDragging.current || didDragRef.current) {
-      const snapIdx = Math.max(
-        0,
-        Math.min(photos.length - 1, Math.round(-scrollXRef.current / ITEM_WIDTH)),
-      );
-      setScrollX(-snapIdx * ITEM_WIDTH);
-    }
-    isCarouselDragging.current = false;
-    setIsDraggingCarousel(false);
   }
 
   function handlePhotoTouchStart(e: React.TouchEvent<HTMLDivElement>) {
@@ -504,9 +504,7 @@ export default function SubmitPage() {
     }
   }
 
-  const taggedIdsOnCurrentPhoto = new Set(
-    (tagsByPhoto[currentIdx] ?? []).map((t) => t.memberId),
-  );
+  const taggedIdsOnCurrentPhoto = new Set((tagsByPhoto[currentIdx] ?? []).map((t) => t.memberId));
   const needMore = Math.max(0, 3 - allTaggedMembers.length);
   const isEventDetailsValid =
     eventDetails.eventName.trim().length > 0 &&
@@ -809,9 +807,7 @@ export default function SubmitPage() {
                       <button
                         className={styles.memberActionButton}
                         style={{
-                          background: isTaggedOnCurrentPhoto
-                            ? "#DEBB01"
-                            : "rgba(255,255,255,1)",
+                          background: isTaggedOnCurrentPhoto ? "#DEBB01" : "rgba(255,255,255,1)",
                         }}
                         onClick={() =>
                           isTaggedOnCurrentPhoto

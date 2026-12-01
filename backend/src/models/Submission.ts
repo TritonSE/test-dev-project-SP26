@@ -36,11 +36,11 @@ const submissionSchema = new Schema(
     awardedTeam: {
       type: Schema.Types.ObjectId,
       ref: "Team",
-      required: function (this: { pvpHandling?: string }) {
+      required(this: { pvpHandling?: string }) {
         return this.pvpHandling === "yes";
       },
       validate: {
-        validator: function (this: { pvpHandling?: string }, value: unknown) {
+        validator(this: { pvpHandling?: string }, value: unknown) {
           if (this.pvpHandling === "no") {
             return value == null;
           }
@@ -52,11 +52,11 @@ const submissionSchema = new Schema(
     pvpPoints: {
       type: Number,
       min: 0,
-      required: function (this: { pvpHandling?: string }) {
+      required(this: { pvpHandling?: string }) {
         return this.pvpHandling === "yes";
       },
       validate: {
-        validator: function (this: { pvpHandling?: string }, value: unknown) {
+        validator(this: { pvpHandling?: string }, value: unknown) {
           if (this.pvpHandling === "no") {
             return value == null;
           }
