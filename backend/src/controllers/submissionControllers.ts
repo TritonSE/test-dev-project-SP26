@@ -90,7 +90,9 @@ export const createSubmission = async (req: Request, res: Response) => {
     let awardedTeamId: Types.ObjectId | undefined;
     if (pvpHandling === "yes") {
       if (!awardedTeam || !Types.ObjectId.isValid(awardedTeam)) {
-        return res.status(400).json({ error: "An awarded team is required when PVP handling is yes." });
+        return res
+          .status(400)
+          .json({ error: "An awarded team is required when PVP handling is yes." });
       }
       const awardedTeamDoc = await Team.findById(awardedTeam).select("_id");
       if (!awardedTeamDoc) {
@@ -127,9 +129,7 @@ export const createSubmission = async (req: Request, res: Response) => {
         y,
       })),
       pvpHandling,
-      ...(pvpHandling === "yes"
-        ? { awardedTeam: awardedTeamId, pvpPoints }
-        : {}),
+      ...(pvpHandling === "yes" ? { awardedTeam: awardedTeamId, pvpPoints } : {}),
       member: firstTaggedMember._id,
       status: "pending",
     }).save();
