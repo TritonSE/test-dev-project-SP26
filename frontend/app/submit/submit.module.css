@@ -109,6 +109,57 @@
   height: 334;
 }
 
+.photoNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 34px;
+}
+
+.photoNavButton {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #d1dce0;
+  border-radius: 50%;
+  background: #fff;
+  color: #0c2b35;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photoNavButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.photoDots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.photoDot,
+.photoDotActive {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.photoDot {
+  background: #d1dce0;
+}
+
+.photoDotActive {
+  background: #0c2b35;
+}
+
 .carouselTrack {
   display: flex;
   width: max-content;

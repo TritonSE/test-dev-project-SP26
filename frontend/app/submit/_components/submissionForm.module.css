@@ -97,3 +97,22 @@
   color: #8fa7b0;
   font-size: 10px;
 }
+
+.awardedTeamField {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.awardedTeamField select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #d1dce0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0c2b35;
+  font:
+    400 11px/1.3 Rubik,
+    sans-serif;
+}

@@ -19,6 +19,8 @@ type ParsedSubmissionBody = {
   date: string;
   location: string;
   tags: SubmissionTagInput[];
+  pvpHandling: "yes" | "no";
+  awardedTeam?: string;
 };
 
 const resolvePhotoUrls = async (photoKeys: string[]) =>
@@ -53,13 +55,15 @@ export const getSubmissions = async (req: Request, res: Response) => {
 export const createSubmission = async (req: Request, res: Response) => {
   const files = Array.isArray(req.files) ? req.files : [];
   const { submission } = req.body as { submission: ParsedSubmissionBody };
-  const { eventName, date, location, tags } = submission;
+  const { eventName, date, location, tags, pvpHandling, awardedTeam } = submission;
 
   const photoKeys: string[] = [];
   try {
-    const memberIds = tags.map((tag) => new Types.ObjectId(tag.memberId));
-    const taggedMembers = await Member.find({ _id: { $in: memberIds } });
-    if (taggedMembers.length !== memberIds.length) {
+    const uniqueMemberIds = [...new Set(tags.map((tag) => tag.memberId))];
+    const taggedMembers = await Member.find({
+      _id: { $in: uniqueMemberIds.map((id) => new Types.ObjectId(id)) },
+    });
+    if (taggedMembers.length !== uniqueMemberIds.length) {
       return res.status(400).json({ error: "One or more tagged members could not be found." });
     }
 
@@ -69,6 +73,7 @@ export const createSubmission = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "The submitter could not be found." });
     }
 
+    // One point per unique member, even if they appear in multiple photo tags.
     const pointsByTeam = new Map<string, number>();
     for (const member of taggedMembers) {
       const teamId = member.team.toString();
@@ -79,6 +84,19 @@ export const createSubmission = async (req: Request, res: Response) => {
     const existingTeams = await Team.find({ _id: { $in: teamIds } }).select("_id");
     if (existingTeams.length !== teamIds.length) {
       return res.status(400).json({ error: "One or more tagged member teams could not be found." });
+    }
+
+    const pvpPoints = taggedMembers.filter((member) => member.isPVP).length;
+    let awardedTeamId: Types.ObjectId | undefined;
+    if (pvpHandling === "yes") {
+      if (!awardedTeam || !Types.ObjectId.isValid(awardedTeam)) {
+        return res.status(400).json({ error: "An awarded team is required when PVP handling is yes." });
+      }
+      const awardedTeamDoc = await Team.findById(awardedTeam).select("_id");
+      if (!awardedTeamDoc) {
+        return res.status(400).json({ error: "The awarded team could not be found." });
+      }
+      awardedTeamId = awardedTeamDoc._id;
     }
 
     const uploads = await Promise.allSettled(
@@ -108,6 +126,10 @@ export const createSubmission = async (req: Request, res: Response) => {
         x,
         y,
       })),
+      pvpHandling,
+      ...(pvpHandling === "yes"
+        ? { awardedTeam: awardedTeamId, pvpPoints }
+        : {}),
       member: firstTaggedMember._id,
       status: "pending",
     }).save();
@@ -135,6 +157,9 @@ type UpdateSubmissionBody = Partial<{
   date: Date;
   location: string;
   pointAllocation: { team: string; points: number }[];
+  pvpHandling: "yes" | "no";
+  awardedTeam: string | null;
+  pvpPoints: number | null;
   status: "pending" | "approved" | "rejected";
   member: string;
 }>;

@@ -139,6 +139,52 @@ export const validateSubmissionCreation = [
     .withMessage("Submission details are incomplete or invalid.")
     .bail(),
 
+  body("submission.pvpHandling")
+    .exists()
+    .withMessage("Submission details are incomplete or invalid.")
+    .bail()
+    .isIn(["yes", "no"])
+    .withMessage("Submission details are incomplete or invalid.")
+    .bail(),
+
+  body("submission.awardedTeam").custom((value: unknown, { req }) => {
+    const submission = (req.body as SubmissionRequestBody).submission;
+    const pvpHandling = isRecord(submission) ? submission.pvpHandling : undefined;
+
+    if (pvpHandling === "yes") {
+      if (typeof value !== "string" || !Types.ObjectId.isValid(value)) {
+        throw new Error("An awarded team is required when PVP handling is yes.");
+      }
+      return true;
+    }
+
+    if (value !== undefined && value !== null && value !== "") {
+      throw new Error("awardedTeam must not be set when pvpHandling is no.");
+    }
+    return true;
+  }),
+
+  body("submission.pvpPoints").custom((value: unknown, { req }) => {
+    const submission = (req.body as SubmissionRequestBody).submission;
+    const pvpHandling = isRecord(submission) ? submission.pvpHandling : undefined;
+
+    if (pvpHandling === "no") {
+      if (value !== undefined && value !== null && value !== "") {
+        throw new Error("pvpPoints must not be set when pvpHandling is no.");
+      }
+      return true;
+    }
+
+    // pvpPoints is derived server-side from tagged PVP members; clients may omit it.
+    if (value === undefined || value === null || value === "") {
+      return true;
+    }
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+      throw new Error("Submission details are incomplete or invalid.");
+    }
+    return true;
+  }),
+
   body("submission.tags")
     .exists()
     .withMessage("Submission details are incomplete or invalid.")
@@ -152,11 +198,21 @@ export const validateSubmissionCreation = [
       }
 
       const files = Array.isArray(req.files) ? req.files : [];
-      if (
-        tags.some((tag) => tag.photoIndex >= files.length) ||
-        new Set(tags.map((tag) => tag.memberId)).size !== tags.length
-      ) {
-        throw new Error("Submission photo tags are invalid.");
+      const uniqueMemberIds = new Set(tags.map((tag) => tag.memberId));
+      if (uniqueMemberIds.size < 3) {
+        throw new Error("Submission details are incomplete or invalid.");
+      }
+
+      const memberOnPhoto = new Set<string>();
+      for (const tag of tags) {
+        if (tag.photoIndex >= files.length) {
+          throw new Error("Submission photo tags are invalid.");
+        }
+        const key = `${tag.photoIndex}:${tag.memberId}`;
+        if (memberOnPhoto.has(key)) {
+          throw new Error("Submission photo tags are invalid.");
+        }
+        memberOnPhoto.add(key);
       }
 
       return true;

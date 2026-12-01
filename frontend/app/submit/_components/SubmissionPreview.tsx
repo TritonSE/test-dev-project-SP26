@@ -10,6 +10,7 @@ import type { EventDetails } from "./EventDetailsStep";
 
 type TaggedMember = {
   id: string;
+  memberId: string;
   memberName: string;
   teamId: string;
   teamName: string;

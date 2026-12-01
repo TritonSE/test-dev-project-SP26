@@ -11,6 +11,7 @@ import type { EventDetails } from "./EventDetailsStep";
 
 type TaggedMember = {
   id: string;
+  memberId: string;
   memberName: string;
   teamId: string;
   teamName: string;
@@ -24,8 +25,10 @@ type SubmissionFormProps = {
   tagsByPhoto: TaggedMember[][];
   teams: { id: string; name: string; members: number }[];
   eventDetails: EventDetails;
-  pvpHandling: "no" | "assign" | "exclude";
-  onPvpHandlingChange: (value: "no" | "assign" | "exclude") => void;
+  pvpHandling: "yes" | "no";
+  awardedTeamId: string;
+  onPvpHandlingChange: (value: "yes" | "no") => void;
+  onAwardedTeamChange: (teamId: string) => void;
   onEventDetailsChange: (field: keyof EventDetails, value: string) => void;
 };
 
@@ -35,11 +38,22 @@ export default function SubmissionForm({
   teams,
   eventDetails,
   pvpHandling,
+  awardedTeamId,
   onPvpHandlingChange,
+  onAwardedTeamChange,
   onEventDetailsChange,
 }: SubmissionFormProps) {
-  const allTags = tagsByPhoto.flat();
-  const pvpMembers = allTags.filter((tag) => tag.isPvp);
+  const pvpMembers = (() => {
+    const seen = new Set<string>();
+    const result: TaggedMember[] = [];
+    for (const tag of tagsByPhoto.flat()) {
+      if (!tag.isPvp || seen.has(tag.memberId)) continue;
+      seen.add(tag.memberId);
+      result.push(tag);
+    }
+    return result;
+  })();
+  const awardableTeams = teams.filter((team) => team.name !== "PVP");
 
   return (
     <div className={styles.formContainer}>
@@ -89,25 +103,32 @@ export default function SubmissionForm({
             <input
               type="radio"
               name="pvpHandling"
-              value="assign"
-              checked={pvpHandling === "assign"}
-              onChange={() => onPvpHandlingChange("assign")}
+              value="yes"
+              checked={pvpHandling === "yes"}
+              onChange={() => onPvpHandlingChange("yes")}
             />
             Yes (assign PVP pts to a team)
           </label>
-          <label>
-            <input
-              type="radio"
-              name="pvpHandling"
-              value="exclude"
-              checked={pvpHandling === "exclude"}
-              onChange={() => onPvpHandlingChange("exclude")}
-            />
-            Yes (do not count PVP pts)
-          </label>
+          {pvpHandling === "yes" && (
+            <label className={styles.awardedTeamField}>
+              Award points to
+              <select
+                value={awardedTeamId}
+                onChange={(event) => onAwardedTeamChange(event.target.value)}
+              >
+                <option value="">Select a team</option>
+                {awardableTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {pvpMembers.length > 0 && (
             <p className={styles.pvpMemberNames}>
               Tagged PVP members: {pvpMembers.map((tag) => tag.memberName).join(", ")}
+              {pvpHandling === "yes" ? ` (${pvpMembers.length} pts)` : ""}
             </p>
           )}
         </div>

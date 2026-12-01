@@ -44,7 +44,8 @@ export default function SubmitPage() {
     eventDate: getLocalDateString(),
     location: "",
   });
-  const [pvpHandling, setPvpHandling] = useState<"no" | "assign" | "exclude">("no");
+  const [pvpHandling, setPvpHandling] = useState<"yes" | "no">("no");
+  const [awardedTeamId, setAwardedTeamId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -67,6 +68,7 @@ export default function SubmitPage() {
   const didDragRef = useRef(false);
   const carouselStartRef = useRef<{ x: number; y: number; baseScrollX: number } | null>(null);
   const isCarouselDragging = useRef(false);
+  const scrollXRef = useRef(0);
   const hasLoaded = useRef(false);
   const photoUrlsRef = useRef<string[]>([]);
   const isSubmittingRef = useRef(false);
@@ -160,13 +162,8 @@ export default function SubmitPage() {
     if (!draggingTagId) return;
 
     function handleGlobalMouseMove(e: MouseEvent) {
-      if (!photoRef.current) return;
-
-      const { x, y } = getPercentPosition(e.clientX, e.clientY);
-
-      updateCurrentTags((prev) =>
-        prev.map((tag) => (tag.id === draggingTagId ? { ...tag, x, y } : tag)),
-      );
+      didDragRef.current = true;
+      moveDraggingTag(e.clientX, e.clientY);
     }
 
     function handleGlobalMouseUp() {
@@ -181,6 +178,30 @@ export default function SubmitPage() {
       window.removeEventListener("mouseup", handleGlobalMouseUp);
     };
   }, [draggingTagId]);
+
+  useEffect(() => {
+    scrollXRef.current = scrollX;
+  }, [scrollX]);
+
+  useEffect(() => {
+    function handleGlobalMouseMove(e: MouseEvent) {
+      if (!carouselStartRef.current || draggingTagId) return;
+      moveCarouselDrag(e.clientX, e.clientY);
+    }
+
+    function handleGlobalMouseUp() {
+      if (!carouselStartRef.current || draggingTagId) return;
+      endCarouselDrag();
+    }
+
+    window.addEventListener("mousemove", handleGlobalMouseMove);
+    window.addEventListener("mouseup", handleGlobalMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleGlobalMouseMove);
+      window.removeEventListener("mouseup", handleGlobalMouseUp);
+    };
+  }, [draggingTagId, photos.length]);
 
   const allTaggedMembers = useMemo(() => {
     const seen = new Set<string>();
@@ -233,6 +254,8 @@ export default function SubmitPage() {
           date: eventDetails.eventDate,
           location: eventDetails.location,
           tags,
+          pvpHandling,
+          ...(pvpHandling === "yes" ? { awardedTeam: awardedTeamId } : {}),
         }),
       );
 
@@ -300,6 +323,8 @@ export default function SubmitPage() {
       } else {
         const tag = next[fromIdx].find((t) => t.id === draggingTagId);
         if (!tag) return prev;
+        // Don't land on a photo that already has this member tagged.
+        if (next[photoIdx].some((t) => t.memberId === tag.memberId)) return prev;
         next[fromIdx] = next[fromIdx].filter((t) => t.id !== draggingTagId);
         next[photoIdx] = [...next[photoIdx], { ...tag, x: xPercent, y: yPercent }];
       }
@@ -318,14 +343,47 @@ export default function SubmitPage() {
     setPendingTag({ x, y });
   }
 
-  function handlePhotoTouchStart(e: React.TouchEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement).closest("[data-tag]")) return;
+  function beginCarouselDrag(clientX: number, clientY: number) {
     carouselStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
+      x: clientX,
+      y: clientY,
       baseScrollX: scrollX,
     };
     isCarouselDragging.current = false;
+  }
+
+  function moveCarouselDrag(clientX: number, clientY: number) {
+    if (!carouselStartRef.current) return;
+    const dx = clientX - carouselStartRef.current.x;
+    const dy = Math.abs(clientY - carouselStartRef.current.y);
+    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
+    isCarouselDragging.current = true;
+    didDragRef.current = true;
+    setIsDraggingCarousel(true);
+    const newScrollX = Math.max(
+      -(photos.length - 1) * ITEM_WIDTH,
+      Math.min(0, carouselStartRef.current.baseScrollX + dx),
+    );
+    setScrollX(newScrollX);
+  }
+
+  function endCarouselDrag() {
+    if (!carouselStartRef.current && !isCarouselDragging.current) return;
+    carouselStartRef.current = null;
+    if (isCarouselDragging.current || didDragRef.current) {
+      const snapIdx = Math.max(
+        0,
+        Math.min(photos.length - 1, Math.round(-scrollXRef.current / ITEM_WIDTH)),
+      );
+      setScrollX(-snapIdx * ITEM_WIDTH);
+    }
+    isCarouselDragging.current = false;
+    setIsDraggingCarousel(false);
+  }
+
+  function handlePhotoTouchStart(e: React.TouchEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("[data-tag]")) return;
+    beginCarouselDrag(e.touches[0].clientX, e.touches[0].clientY);
   }
 
   function handlePhotoTouchEnd(e: React.TouchEvent<HTMLDivElement>) {
@@ -367,7 +425,9 @@ export default function SubmitPage() {
   function handleSelectMember(memberId: string) {
     const member = members.find((m) => m.id === memberId);
     if (!member || !pendingTag) return;
-    if (tagsByPhoto.some((tags) => tags?.some((t) => t.memberId === memberId))) return;
+    // Same member may appear on multiple photos; only block a second tag on this photo.
+    const currentTags = tagsByPhoto[currentIdx] ?? [];
+    if (currentTags.some((t) => t.memberId === memberId)) return;
     updateCurrentTags((prev) => [
       ...prev,
       {
@@ -384,8 +444,8 @@ export default function SubmitPage() {
     setPendingTag(null);
   }
 
-  function handleRemoveMember(memberId: string) {
-    setTagsByPhoto((prev) => prev.map((tags) => tags.filter((t) => t.memberId !== memberId)));
+  function handleRemoveMemberFromCurrentPhoto(memberId: string) {
+    updateCurrentTags((prev) => prev.filter((t) => t.memberId !== memberId));
   }
 
   function handleTagMouseDown(e: React.MouseEvent, tagId: string) {
@@ -410,19 +470,14 @@ export default function SubmitPage() {
       moveDraggingTag(touch.clientX, touch.clientY);
       return;
     }
-    if (!carouselStartRef.current) return;
     const touch = e.touches[0];
-    const dx = touch.clientX - carouselStartRef.current.x;
-    const dy = Math.abs(touch.clientY - carouselStartRef.current.y);
-    // bail if clearly a vertical scroll
-    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
-    isCarouselDragging.current = true;
-    setIsDraggingCarousel(true);
-    const newScrollX = Math.max(
-      -(photos.length - 1) * ITEM_WIDTH,
-      Math.min(0, carouselStartRef.current.baseScrollX + dx),
-    );
-    setScrollX(newScrollX);
+    moveCarouselDrag(touch.clientX, touch.clientY);
+  }
+
+  function handleCarouselMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("[data-tag]")) return;
+    if (e.button !== 0) return;
+    beginCarouselDrag(e.clientX, e.clientY);
   }
 
   function handleTagDragTouchEnd() {
@@ -449,7 +504,9 @@ export default function SubmitPage() {
     }
   }
 
-  const taggedIds = new Set(allTaggedMembers.map((t) => t.memberId));
+  const taggedIdsOnCurrentPhoto = new Set(
+    (tagsByPhoto[currentIdx] ?? []).map((t) => t.memberId),
+  );
   const needMore = Math.max(0, 3 - allTaggedMembers.length);
   const isEventDetailsValid =
     eventDetails.eventName.trim().length > 0 &&
@@ -458,8 +515,11 @@ export default function SubmitPage() {
     eventDetails.location.trim().length <= 100 &&
     Boolean(eventDetails.eventDate) &&
     !Number.isNaN(Date.parse(eventDetails.eventDate));
+  const isPvpHandlingValid = pvpHandling === "no" || awardedTeamId.length > 0;
   const canContinue =
-    photos.length > 0 && allTaggedMembers.length >= 3 && (pageState === 0 || isEventDetailsValid);
+    photos.length > 0 &&
+    allTaggedMembers.length >= 3 &&
+    (pageState === 0 || (isEventDetailsValid && isPvpHandlingValid));
 
   return (
     <div className={styles.mainContainer}>
@@ -499,6 +559,7 @@ export default function SubmitPage() {
           <div
             ref={carouselContainerRef}
             className={styles.carouselContainer}
+            onMouseDown={handleCarouselMouseDown}
             onTouchMove={handleTouchMove}
             onTouchEnd={(e) => {
               handleTagDragTouchEnd();
@@ -578,6 +639,40 @@ export default function SubmitPage() {
               }),
             )}
           </div>
+          {photos.length > 1 && (
+            <div className={styles.photoNav} aria-label="Photo navigation">
+              <button
+                type="button"
+                className={styles.photoNavButton}
+                aria-label="Previous photo"
+                disabled={currentIdx <= 0}
+                onClick={() => goTo(currentIdx - 1)}
+              >
+                ‹
+              </button>
+              <div className={styles.photoDots}>
+                {photos.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i === currentIdx ? styles.photoDotActive : styles.photoDot}
+                    aria-label={`Go to photo ${i + 1}`}
+                    aria-current={i === currentIdx ? "true" : undefined}
+                    onClick={() => goTo(i)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.photoNavButton}
+                aria-label="Next photo"
+                disabled={currentIdx >= photos.length - 1}
+                onClick={() => goTo(currentIdx + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
           {pageState === 0 && (
             <>
               <div className={styles.tagInstructionsSection}>
@@ -695,7 +790,7 @@ export default function SubmitPage() {
                 <p className={styles.noMembersFound}>No members found</p>
               ) : (
                 filteredMembers.map((m) => {
-                  const isTagged = taggedIds.has(m.id);
+                  const isTaggedOnCurrentPhoto = taggedIdsOnCurrentPhoto.has(m.id);
                   return (
                     <div key={m.id} className={styles.memberResultRow}>
                       <div className={styles.resultAvatar}>
@@ -714,14 +809,18 @@ export default function SubmitPage() {
                       <button
                         className={styles.memberActionButton}
                         style={{
-                          background: isTagged ? "#DEBB01" : "rgba(255,255,255,1)",
+                          background: isTaggedOnCurrentPhoto
+                            ? "#DEBB01"
+                            : "rgba(255,255,255,1)",
                         }}
                         onClick={() =>
-                          isTagged ? handleRemoveMember(m.id) : handleSelectMember(m.id)
+                          isTaggedOnCurrentPhoto
+                            ? handleRemoveMemberFromCurrentPhoto(m.id)
+                            : handleSelectMember(m.id)
                         }
                       >
                         <span className={styles.memberActionText}>
-                          {isTagged ? "Added" : "Add"}
+                          {isTaggedOnCurrentPhoto ? "Added" : "Add"}
                         </span>
                       </button>
                     </div>
@@ -740,7 +839,12 @@ export default function SubmitPage() {
           teams={teams}
           eventDetails={eventDetails}
           pvpHandling={pvpHandling}
-          onPvpHandlingChange={setPvpHandling}
+          awardedTeamId={awardedTeamId}
+          onPvpHandlingChange={(value) => {
+            setPvpHandling(value);
+            if (value === "no") setAwardedTeamId("");
+          }}
+          onAwardedTeamChange={setAwardedTeamId}
           onEventDetailsChange={(field, value) =>
             setEventDetails((details) => ({ ...details, [field]: value }))
           }
