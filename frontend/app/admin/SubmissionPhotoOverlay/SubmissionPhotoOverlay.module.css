@@ -1,0 +1,374 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #52666f;
+}
+
+.panel {
+  display: flex;
+  width: min(1200px, 100%);
+  max-height: calc(100vh - 48px);
+  flex-direction: column;
+  overflow: auto;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 20px 64px rgb(3 28 41 / 25%);
+  color: #0c2b35;
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px 32px 20px;
+}
+
+.headerText {
+  display: flex;
+  min-width: 0;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.labelRow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.sectionLabel {
+  color: #428bcd;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.countPill {
+  display: inline-flex;
+  align-items: flex-start;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #eef5fc;
+  color: #428bcd;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.title {
+  margin: 0;
+  color: #0c2b35;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+.closeButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #dae3e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #0c2b35;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+  border-color: #428bcd;
+  outline: none;
+}
+
+.metaStrip {
+  display: flex;
+  flex-shrink: 0;
+  gap: 32px;
+  padding: 14px 32px;
+  border-top: 1px solid #dae3e8;
+  border-bottom: 1px solid #dae3e8;
+  background: #f4f7f9;
+}
+
+.metaDate {
+  display: flex;
+  width: 128px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metaLocation {
+  display: flex;
+  width: 300px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metaSubmitter {
+  display: flex;
+  min-width: 0;
+  flex: 1 0 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.metaLabel {
+  color: #627984;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.metaValue {
+  color: #0c2b35;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.photoSection {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 32px;
+}
+
+.photoScroller {
+  display: flex;
+  width: 100%;
+  height: 576px;
+  flex-shrink: 0;
+  gap: 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.photoScroller::-webkit-scrollbar {
+  display: none;
+}
+
+.photoCard {
+  display: flex;
+  width: 363px;
+  flex: 0 0 363px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.photoFrame {
+  position: relative;
+  width: 100%;
+  height: 540px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e7ecee;
+}
+
+.photo {
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #627984;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+.photoTag {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  mix-blend-mode: multiply;
+}
+
+.photoTagLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26.4px;
+  padding: 6px 16px;
+  border-radius: 18px;
+  background: #606060;
+  color: #fff;
+  font-family: var(--font-rubik), Rubik, sans-serif;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.photoCaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  overflow: hidden;
+}
+
+.photoTitle {
+  color: #0c2b35;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.photoCount {
+  color: #627984;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.progressTrack {
+  position: relative;
+  flex-shrink: 0;
+  height: 12px;
+  overflow: hidden;
+}
+
+.progressTrack::before {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 99px;
+  background: #e5e7eb;
+  content: "";
+}
+
+.progressThumb {
+  position: absolute;
+  top: 4px;
+  height: 4px;
+  border-radius: 99px;
+  background: #428bcd;
+}
+
+.attendeesRow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 32px;
+  border-top: 1px solid #dae3e8;
+  overflow: hidden;
+}
+
+.attendeesLabel {
+  flex-shrink: 0;
+  color: #627984;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.attendeeScroller {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.attendeeScroller::-webkit-scrollbar {
+  display: none;
+}
+
+.attendeePill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #eef5fc;
+  color: #0c2b35;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.attendeesEmpty {
+  color: #627984;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 16px;
+}
+
+@media (max-width: 900px) {
+  .header,
+  .photoSection,
+  .attendeesRow {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .metaStrip {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 14px 20px;
+  }
+
+  .metaDate,
+  .metaLocation {
+    width: auto;
+    min-width: 128px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+
+  .photoCard {
+    width: min(363px, calc(100vw - 88px));
+    flex-basis: min(363px, calc(100vw - 88px));
+  }
+
+  .photoScroller,
+  .photoFrame {
+    height: auto;
+  }
+
+  .photoFrame {
+    aspect-ratio: 363 / 540;
+  }
+}

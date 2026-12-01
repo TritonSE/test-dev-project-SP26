@@ -1,0 +1,134 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+  background: #f4f7f9;
+  color: #0c2b35;
+}
+
+.title {
+  margin: 0 0 1rem;
+  color: #0c2b35;
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+}
+
+.description {
+  max-width: 40rem;
+  margin: 0;
+  color: #627984;
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: #0c2b35;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.status,
+.error {
+  width: min(800px, 90%);
+  margin: 24px 0 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.status {
+  color: #627984;
+}
+
+.error {
+  color: #b94d48;
+}
+
+.list {
+  display: flex;
+  width: 90%;
+  max-width: 800px;
+  margin: 24px auto 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 0 #dae3e8;
+  color: #0c2b35;
+}
+
+.rowInfo {
+  min-width: 0;
+}
+
+.rowTitle {
+  margin: 0 0 4px;
+  font-weight: 800;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.rowMeta {
+  margin: 0;
+  color: #627984;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.viewButton,
+.previewButton {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.viewButton {
+  border: none;
+  background: #428bcd;
+  color: #fff;
+}
+
+.viewButton:hover,
+.viewButton:focus-visible {
+  background: #3476b3;
+  outline: none;
+}
+
+.previewButton {
+  border: 1px solid #dae3e8;
+  background: #fff;
+  color: #0c2b35;
+}
+
+.previewButton:hover,
+.previewButton:focus-visible {
+  border-color: #428bcd;
+  outline: none;
+}
