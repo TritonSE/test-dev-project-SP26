@@ -1,48 +1,139 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
 
 import EventDetailsStep from "./EventDetailsStep";
 import PointAllocation from "./PointAllocation";
+import styles from "./submissionForm.module.css";
 import TeamHosting from "./TeamHosting";
 
-type Team = {
+import type { EventDetails } from "./EventDetailsStep";
+
+type TaggedMember = {
   id: string;
-  name: string;
+  memberId: string;
+  memberName: string;
+  teamId: string;
+  teamName: string;
+  isPvp: boolean;
+  x: number;
+  y: number;
 };
 
-export default function SubmissionForm() {
-  const [teams, setTeams] = useState<Team[]>([
-    { id: "dbc", name: "DBC" },
-    { id: "f3", name: "F3" },
-    { id: "homestart", name: "Homestart" },
-    { id: "test", name: "TEST" },
-    { id: "pvp", name: "PVP" },
-  ]);
-  const visibleTeamIds = new Set(["dbc", "homestart", "pvp"]);
-  const visibleTeams = teams.filter((team) => visibleTeamIds.has(team.id));
+type SubmissionFormProps = {
+  photos: string[];
+  tagsByPhoto: TaggedMember[][];
+  teams: { id: string; name: string; members: number }[];
+  eventDetails: EventDetails;
+  pvpHandling: "yes" | "no";
+  awardedTeamId: string;
+  onPvpHandlingChange: (value: "yes" | "no") => void;
+  onAwardedTeamChange: (teamId: string) => void;
+  onEventDetailsChange: (field: keyof EventDetails, value: string) => void;
+};
 
-  useEffect(() => {
-    const fetchTeams = async () => {
-      try {
-        const response = await fetch("/api/members");
-        if (response.ok) {
-          const data = (await response.json()) as Team[];
-          setTeams(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch teams", err);
-      }
-    };
-
-    void fetchTeams();
-  }, []);
+export default function SubmissionForm({
+  photos,
+  tagsByPhoto,
+  teams,
+  eventDetails,
+  pvpHandling,
+  awardedTeamId,
+  onPvpHandlingChange,
+  onAwardedTeamChange,
+  onEventDetailsChange,
+}: SubmissionFormProps) {
+  const pvpMembers = (() => {
+    const seen = new Set<string>();
+    const result: TaggedMember[] = [];
+    for (const tag of tagsByPhoto.flat()) {
+      if (!tag.isPvp || seen.has(tag.memberId)) continue;
+      seen.add(tag.memberId);
+      result.push(tag);
+    }
+    return result;
+  })();
+  const awardableTeams = teams.filter((team) => team.name !== "PVP");
 
   return (
-    <div>
-      <EventDetailsStep />
-      <TeamHosting teams={visibleTeams} />
-      <PointAllocation teams={visibleTeams} />
+    <div className={styles.formContainer}>
+      <div
+        className={`${styles.photoPreview} ${photos.length === 1 ? styles.photoPreviewCentered : ""}`}
+        aria-label="Photos and tagged members"
+      >
+        {photos.map((photo, photoIndex) => (
+          <div className={styles.photoSlide} key={`${photoIndex}-${photo.slice(0, 24)}`}>
+            <Image
+              src={photo}
+              alt={`Tagged event photo ${photoIndex + 1}`}
+              fill
+              sizes="144px"
+              className={styles.photoImage}
+              unoptimized
+              draggable={false}
+            />
+            {(tagsByPhoto[photoIndex] ?? []).map((tag) => (
+              <span
+                className={styles.photoTag}
+                key={tag.id}
+                style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
+              >
+                {tag.memberName}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+      <EventDetailsStep value={eventDetails} onChange={onEventDetailsChange} />
+      <TeamHosting teams={teams} />
+      <section className={styles.pvpSection}>
+        <h2 className={styles.sectionTitle}>PVP members present?</h2>
+        <div className={styles.pvpChoices}>
+          <label>
+            <input
+              type="radio"
+              name="pvpHandling"
+              value="no"
+              checked={pvpHandling === "no"}
+              onChange={() => onPvpHandlingChange("no")}
+            />
+            No
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="pvpHandling"
+              value="yes"
+              checked={pvpHandling === "yes"}
+              onChange={() => onPvpHandlingChange("yes")}
+            />
+            Yes (assign PVP pts to a team)
+          </label>
+          {pvpHandling === "yes" && (
+            <label className={styles.awardedTeamField}>
+              Award points to
+              <select
+                value={awardedTeamId}
+                onChange={(event) => onAwardedTeamChange(event.target.value)}
+              >
+                <option value="">Select a team</option>
+                {awardableTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pvpMembers.length > 0 && (
+            <p className={styles.pvpMemberNames}>
+              Tagged PVP members: {pvpMembers.map((tag) => tag.memberName).join(", ")}
+              {pvpHandling === "yes" ? ` (${pvpMembers.length} pts)` : ""}
+            </p>
+          )}
+        </div>
+      </section>
+      <PointAllocation teams={teams} />
     </div>
   );
 }

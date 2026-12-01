@@ -5,9 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import SubmissionForm from "./_components/SubmissionForm";
+import SubmissionPreview from "./_components/SubmissionPreview";
+import { clearPendingPhotos, loadPendingPhotos } from "./photoStorage";
 import styles from "./submit.module.css";
 
-type Member = { id: string; name: string; team: string };
+import type { EventDetails } from "./_components/EventDetailsStep";
+
+type Member = { id: string; name: string; team: string; teamName: string; isPvp: boolean };
 
 type Tag = {
   id: string;
@@ -15,21 +19,41 @@ type Tag = {
   y: number;
   memberId: string;
   memberName: string;
+  teamId: string;
+  teamName: string;
   isPvp: boolean;
 };
 
 let tagCounter = 0;
 
-const ITEM_WIDTH = 343; // 328px photo + 15px gap
+const ITEM_WIDTH = 343;
+
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export default function SubmitPage() {
   const router = useRouter();
 
   const [pageState, setPageState] = useState<number>(0);
+  const [eventDetails, setEventDetails] = useState<EventDetails>({
+    eventName: "",
+    eventDate: getLocalDateString(),
+    location: "",
+  });
+  const [pvpHandling, setPvpHandling] = useState<"yes" | "no">("no");
+  const [awardedTeamId, setAwardedTeamId] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [photoLoadError, setPhotoLoadError] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [scrollX, setScrollX] = useState(0);
   const [tagsByPhoto, setTagsByPhoto] = useState<Tag[][]>([]);
   const [pendingTag, setPendingTag] = useState<{ x: number; y: number } | null>(null);
@@ -44,47 +68,71 @@ export default function SubmitPage() {
   const didDragRef = useRef(false);
   const carouselStartRef = useRef<{ x: number; y: number; baseScrollX: number } | null>(null);
   const isCarouselDragging = useRef(false);
+  const scrollXRef = useRef(0);
   const hasLoaded = useRef(false);
+  const photoUrlsRef = useRef<string[]>([]);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (hasLoaded.current) return;
     hasLoaded.current = true;
 
-    const raw = sessionStorage.getItem("pendingPhotos");
-    sessionStorage.removeItem("pendingPhotos");
+    void (async () => {
+      try {
+        const stored = await loadPendingPhotos();
+        if (stored.length === 0) {
+          router.replace("/submit/select");
+          return;
+        }
 
-    let stored: string[] = [];
-    try {
-      const parsed = raw ? (JSON.parse(raw) as string[]) : [];
-      if (Array.isArray(parsed)) {
-        stored = parsed.filter(
-          (url): url is string => typeof url === "string" && url.trim() !== "",
+        await clearPendingPhotos();
+        const urls = stored.map((file) => URL.createObjectURL(file));
+        photoUrlsRef.current = urls;
+        setPhotoFiles(stored);
+        setPhotos(urls);
+        setTagsByPhoto(stored.map(() => []));
+      } catch (error) {
+        setPhotoLoadError(
+          error instanceof Error ? error.message : "Could not load the selected photos.",
         );
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      stored = [];
-    }
-
-    if (stored.length > 0) {
-      setPhotos(stored);
-      setTagsByPhoto(stored.map(() => []));
-    } else {
-      router.replace("/submit/select");
-    }
-    setLoading(false);
+    })();
 
     void (async () => {
       try {
         const r = await fetch("/api/members");
-        const data = (await r.json()) as Array<{ _id: string; name: string; team: string }>;
+        const data = (await r.json()) as Array<{
+          _id: string;
+          name: string;
+          team: string;
+          teamName: string;
+          isPVP?: boolean;
+        }>;
         if (Array.isArray(data) && data.length > 0) {
-          setMembers(data.map((m) => ({ id: m._id, name: m.name, team: m.team })));
+          setMembers(
+            data.map((m) => ({
+              id: m._id,
+              name: m.name,
+              team: m.team,
+              teamName: m.teamName,
+              isPvp: m.isPVP === true,
+            })),
+          );
         }
       } catch {
         /* keep fallback list */
       }
     })();
   }, []);
+
+  useEffect(
+    () => () => {
+      photoUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    },
+    [],
+  );
 
   function getPercentPosition(clientX: number, clientY: number) {
     if (!photoRef.current) return { x: 50, y: 50 };
@@ -109,53 +157,6 @@ export default function SubmitPage() {
       return next;
     });
   }
-
-  useEffect(() => {
-    if (!draggingTagId) return;
-
-    function handleGlobalMouseMove(e: MouseEvent) {
-      if (!photoRef.current) return;
-
-      const { x, y } = getPercentPosition(e.clientX, e.clientY);
-
-      updateCurrentTags((prev) =>
-        prev.map((tag) => (tag.id === draggingTagId ? { ...tag, x, y } : tag)),
-      );
-    }
-
-    function handleGlobalMouseUp() {
-      setDraggingTagId(null);
-    }
-
-    window.addEventListener("mousemove", handleGlobalMouseMove);
-    window.addEventListener("mouseup", handleGlobalMouseUp);
-
-    return () => {
-      window.removeEventListener("mousemove", handleGlobalMouseMove);
-      window.removeEventListener("mouseup", handleGlobalMouseUp);
-    };
-  }, [draggingTagId]);
-
-  const allTaggedMembers = useMemo(() => {
-    const seen = new Set<string>();
-    const result: Tag[] = [];
-    for (const tags of tagsByPhoto) {
-      for (const tag of tags ?? []) {
-        if (!seen.has(tag.memberId)) {
-          seen.add(tag.memberId);
-          result.push(tag);
-        }
-      }
-    }
-    return result;
-  }, [tagsByPhoto]);
-
-  const filteredMembers = useMemo(
-    () => members.filter((m) => m.name.toLowerCase().includes(search.toLowerCase())),
-    [members, search],
-  );
-
-  if (loading) return null;
 
   function getPositionInCarousel(clientX: number, clientY: number) {
     if (!carouselContainerRef.current) return null;
@@ -186,11 +187,187 @@ export default function SubmitPage() {
       } else {
         const tag = next[fromIdx].find((t) => t.id === draggingTagId);
         if (!tag) return prev;
+        // Don't land on a photo that already has this member tagged.
+        if (next[photoIdx].some((t) => t.memberId === tag.memberId)) return prev;
         next[fromIdx] = next[fromIdx].filter((t) => t.id !== draggingTagId);
         next[photoIdx] = [...next[photoIdx], { ...tag, x: xPercent, y: yPercent }];
       }
       return next;
     });
+  }
+
+  function beginCarouselDrag(clientX: number, clientY: number) {
+    carouselStartRef.current = {
+      x: clientX,
+      y: clientY,
+      baseScrollX: scrollX,
+    };
+    isCarouselDragging.current = false;
+  }
+
+  function moveCarouselDrag(clientX: number, clientY: number) {
+    if (!carouselStartRef.current) return;
+    const dx = clientX - carouselStartRef.current.x;
+    const dy = Math.abs(clientY - carouselStartRef.current.y);
+    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
+    isCarouselDragging.current = true;
+    didDragRef.current = true;
+    setIsDraggingCarousel(true);
+    const newScrollX = Math.max(
+      -(photos.length - 1) * ITEM_WIDTH,
+      Math.min(0, carouselStartRef.current.baseScrollX + dx),
+    );
+    setScrollX(newScrollX);
+  }
+
+  function endCarouselDrag() {
+    if (!carouselStartRef.current && !isCarouselDragging.current) return;
+    carouselStartRef.current = null;
+    if (isCarouselDragging.current || didDragRef.current) {
+      const snapIdx = Math.max(
+        0,
+        Math.min(photos.length - 1, Math.round(-scrollXRef.current / ITEM_WIDTH)),
+      );
+      setScrollX(-snapIdx * ITEM_WIDTH);
+    }
+    isCarouselDragging.current = false;
+    setIsDraggingCarousel(false);
+  }
+
+  useEffect(() => {
+    if (!draggingTagId) return;
+
+    function handleGlobalMouseMove(e: MouseEvent) {
+      didDragRef.current = true;
+      moveDraggingTag(e.clientX, e.clientY);
+    }
+
+    function handleGlobalMouseUp() {
+      setDraggingTagId(null);
+    }
+
+    window.addEventListener("mousemove", handleGlobalMouseMove);
+    window.addEventListener("mouseup", handleGlobalMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleGlobalMouseMove);
+      window.removeEventListener("mouseup", handleGlobalMouseUp);
+    };
+  }, [draggingTagId]);
+
+  useEffect(() => {
+    scrollXRef.current = scrollX;
+  }, [scrollX]);
+
+  useEffect(() => {
+    function handleGlobalMouseMove(e: MouseEvent) {
+      if (!carouselStartRef.current || draggingTagId) return;
+      moveCarouselDrag(e.clientX, e.clientY);
+    }
+
+    function handleGlobalMouseUp() {
+      if (!carouselStartRef.current || draggingTagId) return;
+      endCarouselDrag();
+    }
+
+    window.addEventListener("mousemove", handleGlobalMouseMove);
+    window.addEventListener("mouseup", handleGlobalMouseUp);
+
+    return () => {
+      window.removeEventListener("mousemove", handleGlobalMouseMove);
+      window.removeEventListener("mouseup", handleGlobalMouseUp);
+    };
+  }, [draggingTagId, photos.length]);
+
+  const allTaggedMembers = useMemo(() => {
+    const seen = new Set<string>();
+    const result: Tag[] = [];
+    for (const tags of tagsByPhoto) {
+      for (const tag of tags ?? []) {
+        if (!seen.has(tag.memberId)) {
+          seen.add(tag.memberId);
+          result.push(tag);
+        }
+      }
+    }
+    return result;
+  }, [tagsByPhoto]);
+
+  const teams = useMemo(() => {
+    const teamMap = new Map<string, { id: string; name: string; members: number }>();
+    for (const tag of allTaggedMembers) {
+      const team = teamMap.get(tag.teamId) ?? {
+        id: tag.teamId,
+        name: tag.isPvp ? "PVP" : tag.teamName,
+        members: 0,
+      };
+      team.members += 1;
+      teamMap.set(tag.teamId, team);
+    }
+    return Array.from(teamMap.values());
+  }, [allTaggedMembers]);
+
+  const filteredMembers = useMemo(
+    () => members.filter((m) => m.name.toLowerCase().includes(search.toLowerCase())),
+    [members, search],
+  );
+
+  async function handleSubmit() {
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const formData = new FormData();
+      const tags = tagsByPhoto.flatMap((photoTags, photoIndex) =>
+        photoTags.map(({ memberId, x, y }) => ({ memberId, photoIndex, x, y })),
+      );
+      formData.append(
+        "submission",
+        JSON.stringify({
+          eventName: eventDetails.eventName,
+          date: eventDetails.eventDate,
+          location: eventDetails.location,
+          tags,
+          pvpHandling,
+          ...(pvpHandling === "yes" ? { awardedTeam: awardedTeamId } : {}),
+        }),
+      );
+
+      for (const [index, photo] of photoFiles.entries()) {
+        formData.append("photos", photo, photo.name || `photo-${index + 1}`);
+      }
+
+      const response = await fetch("/api/submissions", {
+        method: "POST",
+        body: formData,
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(result.error ?? "Failed to submit event.");
+      }
+
+      router.push(
+        `/submit/success?name=${encodeURIComponent(allTaggedMembers[0]?.memberName ?? "")}`,
+      );
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Failed to submit event.");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  if (loading) return null;
+  if (photoLoadError) {
+    return (
+      <div className={styles.mainContainer}>
+        <p role="alert">{photoLoadError}</p>
+        <button className={styles.nextButton} onClick={() => router.replace("/submit/select")}>
+          Back to photo selection
+        </button>
+      </div>
+    );
   }
 
   function handlePhotoClick(e: React.MouseEvent<HTMLDivElement>) {
@@ -206,12 +383,7 @@ export default function SubmitPage() {
 
   function handlePhotoTouchStart(e: React.TouchEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest("[data-tag]")) return;
-    carouselStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
-      baseScrollX: scrollX,
-    };
-    isCarouselDragging.current = false;
+    beginCarouselDrag(e.touches[0].clientX, e.touches[0].clientY);
   }
 
   function handlePhotoTouchEnd(e: React.TouchEvent<HTMLDivElement>) {
@@ -253,7 +425,9 @@ export default function SubmitPage() {
   function handleSelectMember(memberId: string) {
     const member = members.find((m) => m.id === memberId);
     if (!member || !pendingTag) return;
-    if (tagsByPhoto.some((tags) => tags?.some((t) => t.memberId === memberId))) return;
+    // Same member may appear on multiple photos; only block a second tag on this photo.
+    const currentTags = tagsByPhoto[currentIdx] ?? [];
+    if (currentTags.some((t) => t.memberId === memberId)) return;
     updateCurrentTags((prev) => [
       ...prev,
       {
@@ -262,14 +436,16 @@ export default function SubmitPage() {
         y: pendingTag.y,
         memberId: member.id,
         memberName: member.name,
-        isPvp: member.team === "PVP",
+        teamId: member.team,
+        teamName: member.teamName,
+        isPvp: member.isPvp,
       },
     ]);
     setPendingTag(null);
   }
 
-  function handleRemoveMember(memberId: string) {
-    setTagsByPhoto((prev) => prev.map((tags) => tags.filter((t) => t.memberId !== memberId)));
+  function handleRemoveMemberFromCurrentPhoto(memberId: string) {
+    updateCurrentTags((prev) => prev.filter((t) => t.memberId !== memberId));
   }
 
   function handleTagMouseDown(e: React.MouseEvent, tagId: string) {
@@ -294,19 +470,14 @@ export default function SubmitPage() {
       moveDraggingTag(touch.clientX, touch.clientY);
       return;
     }
-    if (!carouselStartRef.current) return;
     const touch = e.touches[0];
-    const dx = touch.clientX - carouselStartRef.current.x;
-    const dy = Math.abs(touch.clientY - carouselStartRef.current.y);
-    // bail if clearly a vertical scroll
-    if (dy > Math.abs(dx) && !isCarouselDragging.current) return;
-    isCarouselDragging.current = true;
-    setIsDraggingCarousel(true);
-    const newScrollX = Math.max(
-      -(photos.length - 1) * ITEM_WIDTH,
-      Math.min(0, carouselStartRef.current.baseScrollX + dx),
-    );
-    setScrollX(newScrollX);
+    moveCarouselDrag(touch.clientX, touch.clientY);
+  }
+
+  function handleCarouselMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("[data-tag]")) return;
+    if (e.button !== 0) return;
+    beginCarouselDrag(e.clientX, e.clientY);
   }
 
   function handleTagDragTouchEnd() {
@@ -333,14 +504,28 @@ export default function SubmitPage() {
     }
   }
 
-  const taggedIds = new Set(allTaggedMembers.map((t) => t.memberId));
+  const taggedIdsOnCurrentPhoto = new Set((tagsByPhoto[currentIdx] ?? []).map((t) => t.memberId));
   const needMore = Math.max(0, 3 - allTaggedMembers.length);
-  const canContinue = photos.length > 0 && allTaggedMembers.length >= 3;
+  const isEventDetailsValid =
+    eventDetails.eventName.trim().length > 0 &&
+    eventDetails.eventName.trim().length <= 100 &&
+    eventDetails.location.trim().length > 0 &&
+    eventDetails.location.trim().length <= 100 &&
+    Boolean(eventDetails.eventDate) &&
+    !Number.isNaN(Date.parse(eventDetails.eventDate));
+  const isPvpHandlingValid = pvpHandling === "no" || awardedTeamId.length > 0;
+  const canContinue =
+    photos.length > 0 &&
+    allTaggedMembers.length >= 3 &&
+    (pageState === 0 || (isEventDetailsValid && isPvpHandlingValid));
 
   return (
     <div className={styles.mainContainer}>
       <div className={styles.submissionHeader}>
-        <button className={styles.backButton} onClick={() => router.back()}>
+        <button
+          className={styles.backButton}
+          onClick={() => (pageState === 0 ? router.back() : setPageState((state) => state - 1))}
+        >
           <svg width="9" height="18" viewBox="0 0 9 18" fill="none">
             <path
               d="M8 1L1 9L8 17"
@@ -354,22 +539,25 @@ export default function SubmitPage() {
 
         <div className={styles.upperBox}>
           <h1 className={styles.submissionFormText}>Submission Form</h1>
-          <p className={styles.tagMembersText}> Tag members attended </p>
+          <p className={styles.tagMembersText}>
+            {pageState === 0 ? "Tag members attended" : pageState === 1 ? "Event Info" : "Preview"}
+          </p>
         </div>
       </div>
 
       <div className={styles.progressBar}>
         <div className={styles.yellowBar} />
-        <div className={styles.whiteBar} />
-        <div className={styles.whiteBar} />
+        <div className={pageState >= 1 ? styles.yellowBar : styles.whiteBar} />
+        <div className={pageState >= 2 ? styles.yellowBar : styles.whiteBar} />
       </div>
 
-      <div className={styles.taggingSection}>
+      <div className={pageState === 0 ? styles.taggingSection : styles.taggingSectionHidden}>
         <>
           {/* Carousel container — tags are rendered here so they stay mounted across photo changes */}
           <div
             ref={carouselContainerRef}
             className={styles.carouselContainer}
+            onMouseDown={handleCarouselMouseDown}
             onTouchMove={handleTouchMove}
             onTouchEnd={(e) => {
               handleTagDragTouchEnd();
@@ -404,6 +592,7 @@ export default function SubmitPage() {
                     fill
                     sizes="328px"
                     className={styles.carouselImage}
+                    unoptimized
                     draggable={false}
                   />
 
@@ -440,7 +629,6 @@ export default function SubmitPage() {
                     onTouchStart={(e) => handleTagTouchStart(e, tag.id)}
                   >
                     <div className={styles.tagLabel}>
-                      {tag.isPvp && <span className={styles.pvpTag}>PP</span>}
                       <span>{tag.memberName}</span>
                     </div>
                     <div className={styles.tagDot} />
@@ -449,6 +637,40 @@ export default function SubmitPage() {
               }),
             )}
           </div>
+          {photos.length > 1 && (
+            <div className={styles.photoNav} aria-label="Photo navigation">
+              <button
+                type="button"
+                className={styles.photoNavButton}
+                aria-label="Previous photo"
+                disabled={currentIdx <= 0}
+                onClick={() => goTo(currentIdx - 1)}
+              >
+                ‹
+              </button>
+              <div className={styles.photoDots}>
+                {photos.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i === currentIdx ? styles.photoDotActive : styles.photoDot}
+                    aria-label={`Go to photo ${i + 1}`}
+                    aria-current={i === currentIdx ? "true" : undefined}
+                    onClick={() => goTo(i)}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.photoNavButton}
+                aria-label="Next photo"
+                disabled={currentIdx >= photos.length - 1}
+                onClick={() => goTo(currentIdx + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
           {pageState === 0 && (
             <>
               <div className={styles.tagInstructionsSection}>
@@ -464,7 +686,7 @@ export default function SubmitPage() {
               {allTaggedMembers.length > 0 && (
                 <div className={styles.taggedMembersList}>
                   {allTaggedMembers.map((tag) => {
-                    const member = members.find((m) => m.id === tag.memberId);
+                    const teamName = tag.isPvp ? "PVP" : tag.teamName;
                     return (
                       <div key={tag.memberId} className={styles.taggedMemberRow}>
                         <div className={styles.memberIdentity}>
@@ -477,8 +699,15 @@ export default function SubmitPage() {
                           </div>
                           <span className={styles.taggedMemberName}>{tag.memberName}</span>
                         </div>
-                        <div className={styles.teamBadge}>
-                          <span className={styles.teamText}>{member?.team ?? ""}</span>
+                        <div className={styles.teamBadge} title={teamName}>
+                          <span
+                            className={styles.teamText}
+                            style={{
+                              fontSize: `${Math.max(7, 12 - Math.max(0, teamName.length - 12) * 0.25)}px`,
+                            }}
+                          >
+                            {teamName}
+                          </span>
                         </div>
                       </div>
                     );
@@ -490,7 +719,7 @@ export default function SubmitPage() {
         </>
       </div>
 
-      {pendingTag && (
+      {pendingTag && pageState === 0 && (
         <div className={styles.bottomSheetOverlay} onClick={() => setPendingTag(null)}>
           <div
             className={styles.bottomSheet}
@@ -559,7 +788,7 @@ export default function SubmitPage() {
                 <p className={styles.noMembersFound}>No members found</p>
               ) : (
                 filteredMembers.map((m) => {
-                  const isTagged = taggedIds.has(m.id);
+                  const isTaggedOnCurrentPhoto = taggedIdsOnCurrentPhoto.has(m.id);
                   return (
                     <div key={m.id} className={styles.memberResultRow}>
                       <div className={styles.resultAvatar}>
@@ -573,19 +802,21 @@ export default function SubmitPage() {
                       </div>
                       <div className={styles.resultMemberInfo}>
                         <span className={styles.resultMemberName}>{m.name}</span>
-                        {m.team === "PVP" && <span className={styles.pvpIndicator}>PVP</span>}
+                        {m.teamName === "PVP" && <span className={styles.pvpIndicator}>PVP</span>}
                       </div>
                       <button
                         className={styles.memberActionButton}
                         style={{
-                          background: isTagged ? "#DEBB01" : "rgba(255,255,255,1)",
+                          background: isTaggedOnCurrentPhoto ? "#DEBB01" : "rgba(255,255,255,1)",
                         }}
                         onClick={() =>
-                          isTagged ? handleRemoveMember(m.id) : handleSelectMember(m.id)
+                          isTaggedOnCurrentPhoto
+                            ? handleRemoveMemberFromCurrentPhoto(m.id)
+                            : handleSelectMember(m.id)
                         }
                       >
                         <span className={styles.memberActionText}>
-                          {isTagged ? "Added" : "Add"}
+                          {isTaggedOnCurrentPhoto ? "Added" : "Add"}
                         </span>
                       </button>
                     </div>
@@ -597,21 +828,57 @@ export default function SubmitPage() {
         </div>
       )}
 
-      {pageState >= 1 && <SubmissionForm />}
-
-      <div className={styles.nextButtonWrapper}>
-        <button
-          disabled={!canContinue}
-          onClick={() => setPageState((prev) => prev + 1)}
-          className={styles.nextButton}
-          style={{
-            opacity: canContinue ? 1 : 0.4,
-            cursor: canContinue ? "pointer" : "default",
+      {pageState === 1 && (
+        <SubmissionForm
+          photos={photos}
+          tagsByPhoto={tagsByPhoto}
+          teams={teams}
+          eventDetails={eventDetails}
+          pvpHandling={pvpHandling}
+          awardedTeamId={awardedTeamId}
+          onPvpHandlingChange={(value) => {
+            setPvpHandling(value);
+            if (value === "no") setAwardedTeamId("");
           }}
-        >
-          <span className={styles.nextButtonText}>Next</span>
-        </button>
-      </div>
+          onAwardedTeamChange={setAwardedTeamId}
+          onEventDetailsChange={(field, value) =>
+            setEventDetails((details) => ({ ...details, [field]: value }))
+          }
+        />
+      )}
+      {pageState === 2 && (
+        <SubmissionPreview
+          photos={photos}
+          tagsByPhoto={tagsByPhoto}
+          teams={teams}
+          eventDetails={eventDetails}
+          isSubmitting={isSubmitting}
+          submitError={submitError}
+          onSubmit={() => {
+            void handleSubmit();
+          }}
+        />
+      )}
+
+      {pageState < 2 && (
+        <div className={styles.nextButtonWrapper}>
+          <button
+            disabled={!canContinue}
+            onClick={() => {
+              if (!canContinue) return;
+              if (pageState === 0) setPendingTag(null);
+              setPageState((state) => state + 1);
+            }}
+            className={styles.nextButton}
+            style={{
+              opacity: canContinue ? 1 : 0.4,
+              cursor: canContinue ? "pointer" : "default",
+            }}
+          >
+            <span className={styles.nextButtonText}>Next</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

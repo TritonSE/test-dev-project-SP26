@@ -18,6 +18,53 @@ const submissionSchema = new Schema(
         _id: false,
       },
     ],
+    tags: [
+      {
+        photoIndex: { type: Number, required: true },
+        member: { type: Schema.Types.ObjectId, ref: "Member", required: true },
+        x: { type: Number, required: true, min: 0, max: 100 },
+        y: { type: Number, required: true, min: 0, max: 100 },
+        _id: false,
+      },
+    ],
+    pvpHandling: {
+      type: String,
+      enum: ["yes", "no"],
+      default: "no",
+      required: true,
+    },
+    awardedTeam: {
+      type: Schema.Types.ObjectId,
+      ref: "Team",
+      required(this: { pvpHandling?: string }) {
+        return this.pvpHandling === "yes";
+      },
+      validate: {
+        validator(this: { pvpHandling?: string }, value: unknown) {
+          if (this.pvpHandling === "no") {
+            return value == null;
+          }
+          return true;
+        },
+        message: "awardedTeam must not be set when pvpHandling is no.",
+      },
+    },
+    pvpPoints: {
+      type: Number,
+      min: 0,
+      required(this: { pvpHandling?: string }) {
+        return this.pvpHandling === "yes";
+      },
+      validate: {
+        validator(this: { pvpHandling?: string }, value: unknown) {
+          if (this.pvpHandling === "no") {
+            return value == null;
+          }
+          return typeof value === "number" && Number.isFinite(value) && value >= 0;
+        },
+        message: "pvpPoints must not be set when pvpHandling is no.",
+      },
+    },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
