@@ -5,6 +5,29 @@ type Team = {
   isPVP: boolean;
 };
 
+const referenceDate = new Date();
+const currentWeekStart = new Date(
+  Date.UTC(referenceDate.getUTCFullYear(), referenceDate.getUTCMonth(), referenceDate.getUTCDate()),
+);
+currentWeekStart.setUTCDate(
+  currentWeekStart.getUTCDate() - ((currentWeekStart.getUTCDay() + 6) % 7),
+);
+
+const dateInWeek = (weeksAgo: number, daysAfterMonday: number) => {
+  const date = new Date(currentWeekStart);
+  date.setUTCDate(date.getUTCDate() - weeksAgo * 7 + daysAfterMonday);
+  date.setUTCHours(12, 0, 0, 0);
+  return date;
+};
+
+const rankingDates = {
+  first: dateInWeek(2, 2),
+  second: dateInWeek(1, 1),
+  third: dateInWeek(1, 3),
+  fourth: dateInWeek(0, 1),
+  fifth: dateInWeek(0, 3),
+};
+
 const teams: Team[] = [
   {
     teamName: "Banyan Roots",
@@ -214,7 +237,7 @@ const members: Member[] = [
   {
     name: "Alice Guo",
     team: "Sharia's Closet",
-    role: "Designer",
+    role: "Design Lead",
     isPVP: false,
   },
   {
@@ -468,12 +491,6 @@ const members: Member[] = [
     isPVP: false,
   },
   {
-    name: "Alice Guo",
-    team: "TEST",
-    role: "Design Lead",
-    isPVP: false,
-  },
-  {
     name: "David Nguyen",
     team: "TEST",
     role: "Designer",
@@ -542,7 +559,7 @@ const submissions: Submission[] = [
     pvpHandling: "yes",
     pvpTargetTeam: "International Health Collective",
     status: "approved",
-    reviewedAt: new Date(Date.now() + 1),
+    reviewedAt: rankingDates.fourth,
     member: "Alice Lan",
   },
   {
@@ -565,7 +582,7 @@ const submissions: Submission[] = [
     pvpHandling: "no",
     pvpTargetTeam: null,
     status: "approved",
-    reviewedAt: new Date(Date.now() + 3),
+    reviewedAt: rankingDates.fifth,
     member: "Charlie Suarez Robles",
   },
   {
@@ -639,11 +656,13 @@ type Rankings = {
   rankings: string[];
   source: "submission" | "pointsAdjustment";
   submission: string | null;
+  createdAt: Date;
 };
 
 const rankings: Rankings[] = [
   {
     message: "Homestart is now in 1st Place!",
+    createdAt: rankingDates.first,
     rankings: [
       "Tecate Horse Rescue",
       "Homestart",
@@ -659,6 +678,7 @@ const rankings: Rankings[] = [
   },
   {
     message: "Sharia's Closet is now in 2nd Place!",
+    createdAt: rankingDates.second,
     rankings: [
       "Tecate Horse Rescue",
       "Homestart",
@@ -674,6 +694,7 @@ const rankings: Rankings[] = [
   },
   {
     message: "Banyan Roots is now in 3rd Place!",
+    createdAt: rankingDates.third,
     rankings: [
       "TEST",
       "Tecate Horse Rescue",
@@ -689,6 +710,7 @@ const rankings: Rankings[] = [
   },
   {
     message: "International Health Collective is now in 3rd Place!",
+    createdAt: rankingDates.fourth,
     rankings: [
       "TEST",
       "Tecate Horse Rescue",
@@ -704,6 +726,7 @@ const rankings: Rankings[] = [
   },
   {
     message: "TEST is now in 1st Place!",
+    createdAt: rankingDates.fifth,
     rankings: [
       "TEST",
       "Tecate Horse Rescue",

@@ -48,16 +48,10 @@ async function seedTeams() {
 type TeamsByName = Awaited<ReturnType<typeof seedTeams>>;
 
 async function seedMembers(teamsByName: TeamsByName) {
-  const membersToInsert = await Promise.all(
-    members.map(async (member) => {
-      const team = getRequired(teamsByName, member.team, `Team for member "${member.name}"`);
-
-      return {
-        ...member,
-        team: team._id,
-      };
-    }),
-  );
+  const membersToInsert = members.map((member) => ({
+    ...member,
+    team: getRequired(teamsByName, member.team, `Team for member "${member.name}"`)._id,
+  }));
   const insertedMembers = await Member.insertMany(membersToInsert);
   const membersByName = new Map<string, (typeof insertedMembers)[number][]>();
 
@@ -185,6 +179,7 @@ async function seedRankings(teamsByName: TeamsByName, submissionsByKey: Submissi
       rankings: rankedTeams,
       source: ranking.source,
       submission,
+      createdAt: ranking.createdAt,
     };
   });
   const insertedRankings = await Rankings.insertMany(rankingsToInsert);
