@@ -1,0 +1,76 @@
+.innerWhiteBox {
+  display: flex;
+  width: 346px;
+  padding: 20px 15px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.whiteBoxTitle {
+  align-self: stretch;
+
+  color: var(--Neutral-Black, #000);
+  font-family: Rubik;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.inputBoxWrapper {
+  display: flex;
+  width: 316px;
+  align-items: center;
+  gap: 10px;
+
+  border-radius: 12px;
+  background: #f5f5f5;
+}
+
+.visibilityToggle {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-right: 15px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.visibilityToggle img {
+  width: 18px;
+  height: 18px;
+}
+
+.codeInput {
+  width: 100%;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 0.75rem;
+  background-color: var(--color-light-gray);
+  font-size: clamp(0.9rem, 3vw, 1rem);
+  margin-bottom: 0.15rem;
+  box-sizing: border-box;
+  outline: none;
+  height: 40px;
+}
+
+.codeInput.inputError {
+  border: 0.125rem solid var(--color-error);
+  background-color: var(--color-error-bg);
+}
+
+.helperText {
+  font-size: clamp(0.55rem, 2vw, 0.625rem);
+  color: var(--color-gray);
+  letter-spacing: 0.02em;
+}
+
+.errorText {
+  font-size: clamp(0.65rem, 2.5vw, 0.75rem);
+  color: var(--color-error);
+  font-weight: 600;
+}

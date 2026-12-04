@@ -1,43 +1,53 @@
-// =============================================================================
-// SCREEN: Authentication  (/login)
-// =============================================================================
-// PURPOSE: Gate access to submission form behind a club invite code.
-//
-// WHAT TO BUILD HERE:
-//   - Input field for the club-wide invite code
-//   - Dropdown to select your name from the member list
-//   - Dropdown to select your team
-//   - Submit button that validates the code via POST /api/auth/login
-//   - On success: save auth token (localStorage or cookie) + redirect to /submit
-//   - On failure: show an error message
-//
-// DATA NEEDED FROM BACKEND:
-//   POST /api/auth/login  →  body: { inviteCode, memberId, teamId }
-//                         ←  { token } or error
-//   GET  /api/members     →  [{ id, name, teamId }]
-//   GET  /api/teams       →  [{ id, name }]
-//
-// NOTES:
-//   - Mobile view only (no need to optimize for desktop)
-//   - The invite code is club-wide (one code for all members)
-// =============================================================================
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import AdminLoginPage from "./_components/AdminLoginPage";
 import Authentication from "./_components/authentication";
 import LoginPage from "./_components/LoginPage";
 
 export default function Page() {
-  const [step, setStep] = useState<"authentication" | "login">("authentication");
+  const [step, setStep] = useState<"authentication" | "login" | "admin_authentication">(
+    "authentication",
+  );
+  const router = useRouter();
 
-  const handleBackToAuth = () => {
+  const backToAuth = () => {
     setStep("authentication");
   };
 
+  const backToLogin = () => {
+    setStep("login");
+  };
+
+  const continueToLogin = () => {
+    setStep("login");
+  };
+
+  const continueToAdminAuth = () => {
+    setStep("admin_authentication");
+  };
+
+  const continueToAdmin = () => {
+    router.push("/admin");
+  };
+
+  const continueToWelcomePage = (memberName: string) => {
+    router.push(`/welcome?name=${encodeURIComponent(memberName)}`);
+  };
+
   if (step === "authentication") {
-    return <Authentication onContinue={() => setStep("login")} />;
+    return <Authentication onContinue={continueToLogin} />;
+  } else if (step === "admin_authentication") {
+    return <AdminLoginPage onBack={backToLogin} onContinue={continueToAdmin} />;
   }
 
-  return <LoginPage onBack={handleBackToAuth} />;
+  return (
+    <LoginPage
+      onBack={backToAuth}
+      onLoginAsAdmin={continueToAdminAuth}
+      onContinue={continueToWelcomePage}
+    />
+  );
 }

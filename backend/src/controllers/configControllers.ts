@@ -2,9 +2,14 @@ import { Config } from "../models/Config";
 
 import type { Request, Response } from "express";
 
+type authVerifyBody = {
+  code: string;
+  accountType: "admin" | "member";
+};
+
 export const authVerify = async (req: Request, res: Response) => {
-  const { code } = req.body as { code: string };
-  const config = await Config.findOne({ key: "AUTH_CODE" });
+  const { code, accountType } = req.body as authVerifyBody;
+  const config = await Config.findOne({ key: accountType }).lean();
   const correctCode = config?.value;
 
   if (!correctCode) {

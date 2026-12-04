@@ -17,7 +17,7 @@ type Member = {
 type ProfilePicturePromptProps = {
   member: Member;
   onBack: () => void;
-  onComplete: () => void;
+  onComplete: (memberName: string) => void;
 };
 
 type StaticImageData = { src: string; height: number; width: number; blurDataURL?: string };
@@ -64,7 +64,7 @@ export default function ProfilePicturePrompt({
         throw new Error("Failed to upload profile picture");
       }
 
-      onComplete();
+      onComplete(member.name);
     } catch (uploadError) {
       console.error("Error uploading profile picture:", uploadError);
       setError("We couldn't upload that picture. Please try again.");
@@ -113,7 +113,11 @@ export default function ProfilePicturePrompt({
 
         {error && <p className={styles.error}>{error}</p>}
         {!selectedFile && (
-          <button className={styles.skipButton} type="button" onClick={onComplete}>
+          <button
+            className={styles.skipButton}
+            type="button"
+            onClick={() => onComplete(member.name)}
+          >
             SKIP FOR NOW
           </button>
         )}
