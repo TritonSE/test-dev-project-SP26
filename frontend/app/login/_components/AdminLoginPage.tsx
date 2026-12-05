@@ -76,6 +76,7 @@ export default function AdminLoginPage({ onBack, onContinue }: AdminLoginPagePro
         </label>
         <div className={styles.inputBoxWrapper}>
           <input
+            autoComplete="current-password"
             id="admin-password"
             className={`${styles.codeInput} ${error ? styles.inputError : ""}`}
             type={showPassword ? "text" : "password"}

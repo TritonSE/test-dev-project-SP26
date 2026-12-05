@@ -67,7 +67,7 @@
   top: 20px;
   transform: translateY(-50%);
   width: 12px;
-  height: 18px;
+  height: auto;
   transition: transform 0.2s ease;
   z-index: 5;
 }
