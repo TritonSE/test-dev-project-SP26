@@ -41,6 +41,7 @@ export default function PodiumProfile({ rank, points, name, imageSrc }: PodiumPr
         width={150}
         height={150}
         className={profileClass}
+        unoptimized
       />
 
       <h3 className={rankClass}>

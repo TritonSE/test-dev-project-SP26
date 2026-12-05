@@ -34,7 +34,7 @@ export default function Page() {
   };
 
   const continueToWelcomePage = (memberName: string) => {
-    router.push(`/welcome?name=${encodeURIComponent(memberName)}`);
+    router.push(`/rankings?name=${encodeURIComponent(memberName)}`);
   };
 
   if (step === "authentication") {
