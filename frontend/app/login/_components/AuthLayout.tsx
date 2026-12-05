@@ -48,10 +48,14 @@ export default function AuthLayout({
       <div className={styles.layoutWrapper}>
         <header className={styles.headerSection}>
           <div className={styles.headerGraphicContainer}>{headerGraphic}</div>
-          <h1 className={`${styles.orgTitle} ${titleSize === "large" ? styles.largeTitle : ""}`}>
-            {title}
-          </h1>
-          <p className={styles.orgSubtitle}>{subtitle}</p>
+          <div className={styles.titleContainer}>
+            <h1 className={`${styles.orgTitle} ${titleSize === "large" ? styles.largeTitle : ""}`}>
+              {title}
+            </h1>
+          </div>
+          <div className={styles.subtitleContainer}>
+            <p className={styles.orgSubtitle}>{subtitle}</p>
+          </div>
         </header>
 
         <form className={styles.authForm} onSubmit={handleSubmit}>
@@ -61,7 +65,7 @@ export default function AuthLayout({
             <button className={styles.continueButton} type="submit">
               {continueLabel}
             </button>
-            {secondaryAction}
+            <div className={styles.secondaryActionContainer}>{secondaryAction}</div>
           </div>
         </form>
       </div>
