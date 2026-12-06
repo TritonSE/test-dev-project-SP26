@@ -10,6 +10,7 @@ type Team = {
   _id: string;
   teamName: string;
   points: number;
+  isPVP: boolean;
 };
 
 type Member = {
@@ -23,7 +24,7 @@ const teamColors: Record<string, TeamColor> = {
   Homestart: "teal",
   PVP: "pink",
   "Tecate Horse Rescue": "purple",
-  "International Health Collective": "yellow",
+  "International Health Collective": "pink",
   "Sharia's Closet": "orange",
   "Banyan Roots": "blue",
 };
@@ -36,28 +37,29 @@ export default function Teams() {
   const [savingTeamId, setSavingTeamId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const visibleTeams = teams.filter((team) => !team.isPVP && team.teamName !== "PVP");
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadTeamsAndMembers() {
       try {
-        const [teamsResponse, membersResponse] = await Promise.all([
-          fetch("/api/teams", { signal: controller.signal }),
-          fetch("/api/members", { signal: controller.signal }),
-        ]);
+        const teamsResponse = await fetch("/api/teams", { signal: controller.signal });
 
         if (!teamsResponse.ok) {
           throw new Error(`Could not load teams (${teamsResponse.status}).`);
         }
+
+        const teamData = (await teamsResponse.json()) as Team[];
+        setTeams(teamData);
+        setLoading(false);
+
+        const membersResponse = await fetch("/api/members", { signal: controller.signal });
         if (!membersResponse.ok) {
           throw new Error(`Could not load members (${membersResponse.status}).`);
         }
 
-        const [teamData, memberData] = await Promise.all([
-          teamsResponse.json() as Promise<Team[]>,
-          membersResponse.json() as Promise<Member[]>,
-        ]);
+        const memberData = (await membersResponse.json()) as Member[];
         const nextMembersByTeam = new Map<string, string[]>();
 
         memberData.forEach((member) => {
@@ -67,7 +69,6 @@ export default function Teams() {
           nextMembersByTeam.set(teamId, teamMembers);
         });
 
-        setTeams(teamData);
         setMembersByTeam(nextMembersByTeam);
       } catch (loadError) {
         if (loadError instanceof Error && loadError.name === "AbortError") {
@@ -126,21 +127,25 @@ export default function Teams() {
       <div className={styles.sectionHeading}>
         <div className={styles.sectionTitle}>
           <h2 id="teams-heading">Teams</h2>
-          <span className={styles.count}>{teams.length} teams</span>
+          <span className={styles.count}>{visibleTeams.length} teams</span>
         </div>
         <span className={styles.sectionNote}>
           Approved points only · Pending submissions are not included
         </span>
       </div>
 
-      {error && <p className={styles.teamsError} role="alert">{error}</p>}
+      {error && (
+        <p className={styles.teamsError} role="alert">
+          {error}
+        </p>
+      )}
       {loading ? (
         <p className={styles.teamsMessage}>Loading teams…</p>
-      ) : teams.length === 0 && !error ? (
+      ) : visibleTeams.length === 0 && !error ? (
         <p className={styles.teamsMessage}>No teams found.</p>
       ) : (
         <div className={styles.teamGrid}>
-          {teams.map((team) => {
+          {visibleTeams.map((team) => {
             const isEditing = editingTeamId === team._id;
             const isSaving = savingTeamId === team._id;
             const members = membersByTeam.get(team._id) ?? [];
@@ -187,7 +192,11 @@ export default function Teams() {
                         />
                       </label>
                       <div className={styles.teamEditActions}>
-                        <button className={styles.savePointsButton} type="submit" disabled={isSaving}>
+                        <button
+                          className={styles.savePointsButton}
+                          type="submit"
+                          disabled={isSaving}
+                        >
                           {isSaving ? "Saving…" : "Save"}
                         </button>
                         <button
