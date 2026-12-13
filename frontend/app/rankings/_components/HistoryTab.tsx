@@ -23,7 +23,7 @@ type Ranking = {
   _id: string;
   message: string;
   createdAt: string;
-  photoUrls?: string[];
+  submission: Submission | null;
 };
 
 // What GET /api/teams returns (see backend/src/models/Team.ts)
@@ -133,7 +133,7 @@ export default function HistoryTab() {
       id: r._id,
       date: new Date(r.createdAt),
       message: r.message,
-      photoUrls: r.photoUrls ?? [],
+      photoUrls: r.submission?.photoUrls ?? [],
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
