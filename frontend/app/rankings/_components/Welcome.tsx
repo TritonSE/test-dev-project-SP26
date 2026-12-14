@@ -4,8 +4,6 @@ import Image from "next/image";
 
 import styles from "./welcome.module.css";
 
-import avatar from "@/public/avatar.png";
-
 type WelcomeProps = {
   memberName: string;
   photoUrl: string | null;
@@ -34,7 +32,7 @@ export default function Welcome({ memberName, photoUrl }: WelcomeProps) {
           />
         ) : (
           <Image
-            src={avatar}
+            src={"/avatar.png"}
             alt={`${memberName} avatar`}
             width={173}
             height={173}
