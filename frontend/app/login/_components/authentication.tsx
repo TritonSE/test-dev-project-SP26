@@ -4,6 +4,7 @@ import Image from "next/image";
 import React, { useState } from "react";
 
 import styles from "./authentication.module.css";
+import AuthLayout from "./AuthLayout";
 
 import type { StaticImageData } from "next/image";
 
@@ -19,20 +20,37 @@ export default function Authentication({ onContinue }: AuthenticationProps) {
 
   const handleContinue = async (): Promise<void> => {
     try {
-      const res = await fetch(`api/config/verify`, {
+      const res = await fetch(`/api/config/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, accountType: "member" }),
       });
 
-      if (res.ok) {
-        setError("");
-        onContinue();
-      } else {
-        setError("Incorrect code, try again");
+      if (res.status === 400) {
+        setError("Enter a password that is not empty or pure whitespace");
+        return;
       }
-    } catch {
-      setError("Something went wrong. Please try again.");
+
+      if (res.status === 401) {
+        setError("Incorrect code, try again");
+        return;
+      }
+
+      if (!res.ok) {
+        console.error("Authentication verification failed with status:", res.status);
+        setError(
+          res.status >= 500
+            ? "A server error occurred. Please try again later."
+            : "Unable to verify the code. Please try again.",
+        );
+        return;
+      }
+
+      setError("");
+      onContinue();
+    } catch (caughtError) {
+      console.error("Error verifying authentication code:", caughtError);
+      setError("Could not connect to the server. Please check your connection and try again.");
     }
   };
 
@@ -42,50 +60,28 @@ export default function Authentication({ onContinue }: AuthenticationProps) {
   };
 
   return (
-    <div className={styles.pageContainer}>
-      <div className={styles.contentWrapper}>
-        <div className={styles.headerSection}>
-          <Image
-            src={tseLogo as StaticImageData}
-            alt="TSE Logo"
-            className="tse-logo"
-            loading="eager"
-          />
-          <h1 className={styles.orgTitle}>Triton Software Engineering</h1>
-          <p className={styles.orgSubtitle}>Track Social Points Easier</p>
-        </div>
-
-        <div className={styles.inputCard}>
-          <label htmlFor="auth-code" className={styles.inputLabel}>
-            Authentication Code
-          </label>
-          <input
-            id="auth-code"
-            type="text"
-            className={`${styles.codeInput} ${error ? styles.inputError : ""}`}
-            placeholder="*****"
-            value={code}
-            onChange={handleInputChange}
-            suppressHydrationWarning={true}
-          />
-          {error ? (
-            <span className={styles.errorText}>{error}</span>
-          ) : (
-            <span className={styles.helperText}>Enter the universal code!</span>
-          )}
-        </div>
-
-        <div className={styles.buttonContainer}>
-          <button
-            className={styles.continueButton}
-            onClick={() => {
-              void handleContinue();
-            }}
-          >
-            CONTINUE
-          </button>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      title="Triton Software Engineering"
+      subtitle="Track Social Points Easier"
+      headerGraphic={<Image src={tseLogo as StaticImageData} alt="TSE Logo" loading="eager" />}
+      onContinue={handleContinue}
+    >
+      <label htmlFor="auth-code" className={styles.inputLabel}>
+        Authentication Code
+      </label>
+      <input
+        id="auth-code"
+        type="text"
+        className={`${styles.codeInput} ${error ? styles.inputError : ""}`}
+        placeholder="*****"
+        value={code}
+        onChange={handleInputChange}
+      />
+      {error ? (
+        <span className={styles.errorText}>{error}</span>
+      ) : (
+        <span className={styles.helperText}>Enter the universal code!</span>
+      )}
+    </AuthLayout>
   );
 }
