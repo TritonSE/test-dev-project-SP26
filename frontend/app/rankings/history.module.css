@@ -358,9 +358,26 @@
    RANK CHANGE POPUP
    ============================================================================ */
 
-.recentSocialsTitle {
+.rankChangeTitle {
   font-weight: normal;
   color: var(--color-text);
+}
+
+.rankChangeSummary {
+  margin: var(--space-lg) var(--space-lg) 0;
+  font-size: var(--font-size-md);
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Points adjustments have no photos below, so the text needs its own bottom space */
+.adjustmentSummary {
+  margin-bottom: var(--space-lg);
+}
+
+.eventPoints {
+  margin-left: var(--space-sm);
+  color: var(--color-points);
 }
 
 .carousel {

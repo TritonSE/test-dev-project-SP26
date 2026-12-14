@@ -36,13 +36,13 @@ type Team = {
 // One item in the feed: a social alert or a ranking alert
 type Alert =
   | { type: "social"; id: string; date: Date; submission: Submission }
-  | { type: "ranking"; id: string; date: Date; message: string; photoUrls: string[] };
+  | { type: "ranking"; id: string; date: Date; message: string; submission: Submission | null };
 
 // Track which popup is open, and the data it needs
 type OpenPopup =
   | { type: "social"; submission: Submission }
   | { type: "weeklyRanking"; weekRange: string }
-  | { type: "rankChange"; photoUrls: string[] }
+  | { type: "rankChange"; submission: Submission | null }
   | null;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -133,7 +133,7 @@ export default function HistoryTab() {
       id: r._id,
       date: new Date(r.createdAt),
       message: r.message,
-      photoUrls: r.submission?.photoUrls ?? [],
+      submission: r.submission,
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -266,7 +266,9 @@ export default function HistoryTab() {
                     key={alert.id}
                     type="button"
                     className={`${styles.alert} ${styles.clickable}`}
-                    onClick={() => setOpenPopup({ type: "rankChange", photoUrls: alert.photoUrls })}
+                    onClick={() =>
+                      setOpenPopup({ type: "rankChange", submission: alert.submission })
+                    }
                   >
                     <span className={styles.alertIcon}>
                       <Image
@@ -317,7 +319,9 @@ export default function HistoryTab() {
 
       {openPopup?.type === "rankChange" && (
         <HistoryRankChangePopup
-          photoUrls={openPopup.photoUrls}
+          eventName={openPopup.submission?.eventName}
+          points={openPopup.submission ? getTotalPoints(openPopup.submission) : 0}
+          photoUrls={openPopup.submission?.photoUrls ?? []}
           onClose={() => setOpenPopup(null)}
         />
       )}
