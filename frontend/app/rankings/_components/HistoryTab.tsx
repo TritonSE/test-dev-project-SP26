@@ -23,6 +23,7 @@ type Ranking = {
   _id: string;
   message: string;
   createdAt: string;
+  rankings: string[]; // team IDs, from 1st place to last
   submission: Submission | null;
 };
 
@@ -36,12 +37,19 @@ type Team = {
 // One item in the feed: a social alert or a ranking alert
 type Alert =
   | { type: "social"; id: string; date: Date; submission: Submission }
-  | { type: "ranking"; id: string; date: Date; message: string; submission: Submission | null };
+  | {
+      type: "ranking";
+      id: string;
+      date: Date;
+      message: string;
+      rankings: string[];
+      submission: Submission | null;
+    };
 
 // Track which popup is open, and the data it needs
 type OpenPopup =
   | { type: "social"; submission: Submission }
-  | { type: "weeklyRanking"; weekRange: string }
+  | { type: "weeklyRanking"; weekRange: string; teamIds: string[] }
   | { type: "rankChange"; submission: Submission | null }
   | null;
 
@@ -74,6 +82,14 @@ function formatMonthDay(date: Date) {
 
 function getTotalPoints(submission: Submission) {
   return submission.pointAllocation.reduce((sum, p) => sum + p.points, 0);
+}
+
+// Turn a ranking's team IDs into names, in the same order, for the weekly ranking popup
+function getStandings(teamIds: string[], teams: Team[]) {
+  return teamIds.map((id) => ({
+    id,
+    name: teams.find((team) => team._id === id)?.teamName ?? "Unknown team",
+  }));
 }
 
 function getTeamNames(submission: Submission, teams: Team[]) {
@@ -133,6 +149,7 @@ export default function HistoryTab() {
       id: r._id,
       date: new Date(r.createdAt),
       message: r.message,
+      rankings: r.rankings,
       submission: r.submission,
     })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
@@ -159,11 +176,6 @@ export default function HistoryTab() {
   const pointsThisMonth = socialsThisMonth.reduce((sum, s) => sum + getTotalPoints(s), 0);
 
   const thisWeekStart = startOfWeek(now).getTime();
-
-  // Teams from most to fewest points, for the weekly ranking popup
-  const standings = [...teams]
-    .sort((a, b) => b.points - a.points)
-    .map((team) => ({ id: team._id, name: team.teamName }));
 
   return (
     <div className={styles.history}>
@@ -199,7 +211,8 @@ export default function HistoryTab() {
 
           const weeksAgo = Math.round((thisWeekStart - week.start.getTime()) / WEEK_MS);
           const title = weeksAgo === 0 ? "This Week" : weeksAgo === 1 ? "Last Week" : range;
-          const hasRanking = week.alerts.some((alert) => alert.type === "ranking");
+          // Alerts are newest first, so this is the last ranking of the week
+          const latestRanking = week.alerts.find((alert) => alert.type === "ranking");
 
           return (
             <div key={week.start.getTime()} className={styles.week}>
@@ -209,11 +222,17 @@ export default function HistoryTab() {
               </div>
               {/* If there was a ranking alert this week, show a button to view the weekly ranking
               popup */}
-              {hasRanking && (
+              {latestRanking?.type === "ranking" && (
                 <button
                   type="button"
                   className={`${styles.alert} ${styles.clickable}`}
-                  onClick={() => setOpenPopup({ type: "weeklyRanking", weekRange: range })}
+                  onClick={() =>
+                    setOpenPopup({
+                      type: "weeklyRanking",
+                      weekRange: range,
+                      teamIds: latestRanking.rankings,
+                    })
+                  }
                 >
                   <span className={styles.alertIcon}>
                     <Image
@@ -227,7 +246,6 @@ export default function HistoryTab() {
                   <span className={styles.alertText}>View this week&apos;s rankings!</span>
                 </button>
               )}
-              {/* Keys are database ids, so React only adds new alerts instead of redrawing all of them */}
               {week.alerts.map((alert) => {
                 if (alert.type === "social") {
                   return (
@@ -312,7 +330,7 @@ export default function HistoryTab() {
       {openPopup?.type === "weeklyRanking" && (
         <HistoryWeeklyRankingPopup
           weekRange={openPopup.weekRange}
-          standings={standings}
+          standings={getStandings(openPopup.teamIds, teams)}
           onClose={() => setOpenPopup(null)}
         />
       )}
