@@ -147,19 +147,19 @@ export const validateSubmissionCreation = [
     .withMessage("Submission details are incomplete or invalid.")
     .bail(),
 
-  body("submission.awardedTeam").custom((value: unknown, { req }) => {
+  body("submission.pvpTargetTeam").custom((value: unknown, { req }) => {
     const submission = (req.body as SubmissionRequestBody).submission;
     const pvpHandling = isRecord(submission) ? submission.pvpHandling : undefined;
 
     if (pvpHandling === "yes") {
       if (typeof value !== "string" || !Types.ObjectId.isValid(value)) {
-        throw new Error("An awarded team is required when PVP handling is yes.");
+        throw new Error("A PVP target team is required when PVP handling is yes.");
       }
       return true;
     }
 
     if (value !== undefined && value !== null && value !== "") {
-      throw new Error("awardedTeam must not be set when pvpHandling is no.");
+      throw new Error("pvpTargetTeam must not be set when pvpHandling is no.");
     }
     return true;
   }),

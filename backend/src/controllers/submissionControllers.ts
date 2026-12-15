@@ -20,7 +20,7 @@ type ParsedSubmissionBody = {
   location: string;
   tags: SubmissionTagInput[];
   pvpHandling: "yes" | "no";
-  awardedTeam?: string;
+  pvpTargetTeam?: string;
 };
 
 const resolvePhotoUrls = async (photoKeys: string[]) =>
@@ -55,7 +55,7 @@ export const getSubmissions = async (req: Request, res: Response) => {
 export const createSubmission = async (req: Request, res: Response) => {
   const files = Array.isArray(req.files) ? req.files : [];
   const { submission } = req.body as { submission: ParsedSubmissionBody };
-  const { eventName, date, location, tags, pvpHandling, awardedTeam } = submission;
+  const { eventName, date, location, tags, pvpHandling, pvpTargetTeam } = submission;
 
   const photoKeys: string[] = [];
   try {
@@ -87,18 +87,18 @@ export const createSubmission = async (req: Request, res: Response) => {
     }
 
     const pvpPoints = taggedMembers.filter((member) => member.isPVP).length;
-    let awardedTeamId: Types.ObjectId | undefined;
+    let pvpTargetTeamId: Types.ObjectId | undefined;
     if (pvpHandling === "yes") {
-      if (!awardedTeam || !Types.ObjectId.isValid(awardedTeam)) {
+      if (!pvpTargetTeam || !Types.ObjectId.isValid(pvpTargetTeam)) {
         return res
           .status(400)
-          .json({ error: "An awarded team is required when PVP handling is yes." });
+          .json({ error: "A PVP target team is required when PVP handling is yes." });
       }
-      const awardedTeamDoc = await Team.findById(awardedTeam).select("_id");
-      if (!awardedTeamDoc) {
-        return res.status(400).json({ error: "The awarded team could not be found." });
+      const pvpTargetTeamDoc = await Team.findById(pvpTargetTeam).select("_id");
+      if (!pvpTargetTeamDoc) {
+        return res.status(400).json({ error: "The PVP target team could not be found." });
       }
-      awardedTeamId = awardedTeamDoc._id;
+      pvpTargetTeamId = pvpTargetTeamDoc._id;
     }
 
     const uploads = await Promise.allSettled(
@@ -129,7 +129,7 @@ export const createSubmission = async (req: Request, res: Response) => {
         y,
       })),
       pvpHandling,
-      ...(pvpHandling === "yes" ? { awardedTeam: awardedTeamId, pvpPoints } : {}),
+      ...(pvpHandling === "yes" ? { pvpTargetTeam: pvpTargetTeamId, pvpPoints } : {}),
       member: firstTaggedMember._id,
       status: "pending",
     }).save();
@@ -158,7 +158,7 @@ type UpdateSubmissionBody = Partial<{
   location: string;
   pointAllocation: { team: string; points: number }[];
   pvpHandling: "yes" | "no";
-  awardedTeam: string | null;
+  pvpTargetTeam: string | null;
   pvpPoints: number | null;
   status: "pending" | "approved" | "rejected";
   member: string;

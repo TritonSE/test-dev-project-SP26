@@ -331,7 +331,7 @@ export default function SubmitPage() {
           location: eventDetails.location,
           tags,
           pvpHandling,
-          ...(pvpHandling === "yes" ? { awardedTeam: awardedTeamId } : {}),
+          ...(pvpHandling === "yes" ? { pvpTargetTeam: awardedTeamId } : {}),
         }),
       );
 

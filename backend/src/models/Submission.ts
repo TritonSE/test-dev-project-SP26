@@ -8,22 +8,58 @@ const submissionSchema = new Schema(
       type: [String],
       validate: [(val: string[]) => val.length > 0, "At least one photo key is required."],
     },
-    eventName: { type: String, required: true },
-    date: { type: Date, required: true, default: Date.now },
-    location: { type: String, required: true },
+    eventName: {
+      type: String,
+      required: true,
+    },
+    date: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+    location: {
+      type: String,
+      required: true,
+    },
     pointAllocation: [
       {
-        team: { type: Schema.Types.ObjectId, ref: "Team", required: true },
-        points: { type: Number, required: true, default: 0 },
+        team: {
+          type: Schema.Types.ObjectId,
+          ref: "Team",
+          required: true,
+        },
+        points: {
+          type: Number,
+          required: true,
+          default: 0,
+        },
         _id: false,
       },
     ],
     tags: [
       {
-        photoIndex: { type: Number, required: true },
-        member: { type: Schema.Types.ObjectId, ref: "Member", required: true },
-        x: { type: Number, required: true, min: 0, max: 100 },
-        y: { type: Number, required: true, min: 0, max: 100 },
+        photoIndex: {
+          type: Number,
+          required: true,
+          min: 0,
+        },
+        member: {
+          type: Schema.Types.ObjectId,
+          ref: "Member",
+          required: true,
+        },
+        x: {
+          type: Number,
+          required: true,
+          min: 0,
+          max: 100,
+        },
+        y: {
+          type: Number,
+          required: true,
+          min: 0,
+          max: 100,
+        },
         _id: false,
       },
     ],
@@ -33,7 +69,7 @@ const submissionSchema = new Schema(
       default: "no",
       required: true,
     },
-    awardedTeam: {
+    pvpTargetTeam: {
       type: Schema.Types.ObjectId,
       ref: "Team",
       required(this: { pvpHandling?: string }) {
@@ -46,7 +82,7 @@ const submissionSchema = new Schema(
           }
           return true;
         },
-        message: "awardedTeam must not be set when pvpHandling is no.",
+        message: "pvpTargetTeam must not be set when pvpHandling is no.",
       },
     },
     pvpPoints: {
@@ -71,11 +107,19 @@ const submissionSchema = new Schema(
       default: "pending",
       required: true,
     },
-    member: { type: Schema.Types.ObjectId, ref: "Member", required: true },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    member: {
+      type: Schema.Types.ObjectId,
+      ref: "Member",
+      required: true,
+    },
   },
   { timestamps: true },
 );
 
-type Submission = InferSchemaType<typeof submissionSchema>;
+export type Submission = InferSchemaType<typeof submissionSchema>;
 
 export default model<Submission>("Submission", submissionSchema);
