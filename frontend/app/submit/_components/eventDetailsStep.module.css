@@ -23,7 +23,7 @@
   padding: 9px 10px;
   font-size: 12px;
   font-weight: 400;
-  color: #8fa7b0;
+  color: #0c2b35;
   caret-color: #0c2b35;
   background: white;
   outline: none;
@@ -63,16 +63,21 @@
   padding: 8px 10px;
   border: 1px solid #0c2b35;
   border-radius: 12px;
-  color: #8fa7b0;
+  color: #0c2b35;
   background: white;
   font:
     12px "Rubik",
     sans-serif;
+  color-scheme: light;
 }
 
 .dateInput::-webkit-datetime-edit,
-.dateInput::-webkit-calendar-picker-indicator {
-  color: #8fa7b0;
+.dateInput::-webkit-datetime-edit-fields-wrapper,
+.dateInput::-webkit-datetime-edit-text,
+.dateInput::-webkit-datetime-edit-month-field,
+.dateInput::-webkit-datetime-edit-day-field,
+.dateInput::-webkit-datetime-edit-year-field {
+  color: #0c2b35;
 }
 
 .inputFieldWrapper {
