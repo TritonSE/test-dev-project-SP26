@@ -31,6 +31,11 @@
   font-family: "Rubik", sans-serif;
 }
 
+.inputField::placeholder {
+  color: #8fa7b0;
+  opacity: 1;
+}
+
 .sectionLabel {
   font-size: 12px;
   font-weight: 500;
@@ -58,11 +63,16 @@
   padding: 8px 10px;
   border: 1px solid #0c2b35;
   border-radius: 12px;
-  color: #0c2b35;
+  color: #8fa7b0;
   background: white;
   font:
     12px "Rubik",
     sans-serif;
+}
+
+.dateInput::-webkit-datetime-edit,
+.dateInput::-webkit-calendar-picker-indicator {
+  color: #8fa7b0;
 }
 
 .inputFieldWrapper {

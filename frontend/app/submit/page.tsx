@@ -45,7 +45,7 @@ export default function SubmitPage() {
     location: "",
   });
   const [pvpHandling, setPvpHandling] = useState<"yes" | "no">("no");
-  const [awardedTeamId, setAwardedTeamId] = useState("");
+  const [pvpTargetTeamId, setPvpTargetTeamId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -294,18 +294,49 @@ export default function SubmitPage() {
   }, [tagsByPhoto]);
 
   const teams = useMemo(() => {
-    const teamMap = new Map<string, { id: string; name: string; members: number }>();
+    const teamMap = new Map<
+      string,
+      { id: string; name: string; members: number; isPvp: boolean }
+    >();
     for (const tag of allTaggedMembers) {
       const team = teamMap.get(tag.teamId) ?? {
         id: tag.teamId,
         name: tag.isPvp ? "PVP" : tag.teamName,
         members: 0,
+        isPvp: tag.isPvp,
       };
       team.members += 1;
       teamMap.set(tag.teamId, team);
     }
     return Array.from(teamMap.values());
   }, [allTaggedMembers]);
+
+  const hasPvpMembers = teams.some((team) => team.isPvp);
+
+  useEffect(() => {
+    if (!hasPvpMembers && (pvpHandling !== "no" || pvpTargetTeamId)) {
+      setPvpHandling("no");
+      setPvpTargetTeamId("");
+    }
+  }, [hasPvpMembers, pvpHandling, pvpTargetTeamId]);
+
+  // Actual points after PVP handling: never show PVP alone; merge into target team when yes.
+  const pointAllocationTeams = useMemo(() => {
+    const nonPvpTeams = teams.filter((team) => !team.isPvp);
+    const pvpPoints = teams.find((team) => team.isPvp)?.members ?? 0;
+    const canAssignPvp =
+      pvpHandling === "yes" &&
+      Boolean(pvpTargetTeamId) &&
+      nonPvpTeams.some((team) => team.id === pvpTargetTeamId);
+
+    if (canAssignPvp) {
+      return nonPvpTeams.map((team) =>
+        team.id === pvpTargetTeamId ? { ...team, members: team.members + pvpPoints } : team,
+      );
+    }
+
+    return nonPvpTeams;
+  }, [teams, pvpHandling, pvpTargetTeamId]);
 
   const filteredMembers = useMemo(
     () => members.filter((m) => m.name.toLowerCase().includes(search.toLowerCase())),
@@ -331,7 +362,7 @@ export default function SubmitPage() {
           location: eventDetails.location,
           tags,
           pvpHandling,
-          ...(pvpHandling === "yes" ? { pvpTargetTeam: awardedTeamId } : {}),
+          ...(pvpHandling === "yes" ? { pvpTargetTeam: pvpTargetTeamId } : {}),
         }),
       );
 
@@ -513,7 +544,7 @@ export default function SubmitPage() {
     eventDetails.location.trim().length <= 100 &&
     Boolean(eventDetails.eventDate) &&
     !Number.isNaN(Date.parse(eventDetails.eventDate));
-  const isPvpHandlingValid = pvpHandling === "no" || awardedTeamId.length > 0;
+  const isPvpHandlingValid = !hasPvpMembers || pvpHandling === "no" || pvpTargetTeamId.length > 0;
   const canContinue =
     photos.length > 0 &&
     allTaggedMembers.length >= 3 &&
@@ -833,14 +864,15 @@ export default function SubmitPage() {
           photos={photos}
           tagsByPhoto={tagsByPhoto}
           teams={teams}
+          pointAllocationTeams={pointAllocationTeams}
           eventDetails={eventDetails}
           pvpHandling={pvpHandling}
-          awardedTeamId={awardedTeamId}
+          pvpTargetTeamId={pvpTargetTeamId}
           onPvpHandlingChange={(value) => {
             setPvpHandling(value);
-            if (value === "no") setAwardedTeamId("");
+            if (value === "no") setPvpTargetTeamId("");
           }}
-          onAwardedTeamChange={setAwardedTeamId}
+          onPvpTargetTeamChange={setPvpTargetTeamId}
           onEventDetailsChange={(field, value) =>
             setEventDetails((details) => ({ ...details, [field]: value }))
           }
@@ -850,7 +882,7 @@ export default function SubmitPage() {
         <SubmissionPreview
           photos={photos}
           tagsByPhoto={tagsByPhoto}
-          teams={teams}
+          teams={pointAllocationTeams}
           eventDetails={eventDetails}
           isSubmitting={isSubmitting}
           submitError={submitError}

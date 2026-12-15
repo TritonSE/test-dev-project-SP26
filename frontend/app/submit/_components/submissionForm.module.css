@@ -98,14 +98,14 @@
   font-size: 10px;
 }
 
-.awardedTeamField {
+.pvpTargetTeamField {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
 }
 
-.awardedTeamField select {
+.pvpTargetTeamField select {
   width: 100%;
   padding: 6px 8px;
   border: 1px solid #d1dce0;
