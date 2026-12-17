@@ -16,8 +16,13 @@
   transform: translateY(-24px);
 }
 
-.photoPreviewCentered {
-  justify-content: center;
+/* Auto margins center the strip when it fits and fall back to scrolling from the start when it overflows. */
+.photoPreview > :first-child {
+  margin-left: auto;
+}
+
+.photoPreview > :last-child {
+  margin-right: auto;
 }
 
 .photoPreview::-webkit-scrollbar {

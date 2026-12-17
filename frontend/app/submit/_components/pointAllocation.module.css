@@ -32,15 +32,26 @@
 .pairRow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
-.spacer {
-  flex: 1;
+/* Chips never shrink (so long names stay inside); PVP wraps below only if there's no room. */
+.chipGroup {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chipGroup > * {
+  flex-shrink: 0;
 }
 
 .calcLabel {
+  margin-left: auto;
   font-family: "Rubik", sans-serif;
   font-size: 13px;
   font-weight: 400;

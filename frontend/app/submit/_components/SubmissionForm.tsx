@@ -20,7 +20,13 @@ type TaggedMember = {
   y: number;
 };
 
-type TeamRow = { id: string; name: string; members: number; isPvp?: boolean };
+type TeamRow = {
+  id: string;
+  name: string;
+  members: number;
+  isPvp?: boolean;
+  includesPvp?: boolean;
+};
 
 type SubmissionFormProps = {
   photos: string[];
@@ -61,10 +67,7 @@ export default function SubmissionForm({
 
   return (
     <div className={styles.formContainer}>
-      <div
-        className={`${styles.photoPreview} ${photos.length === 1 ? styles.photoPreviewCentered : ""}`}
-        aria-label="Photos and tagged members"
-      >
+      <div className={styles.photoPreview} aria-label="Photos and tagged members">
         {photos.map((photo, photoIndex) => (
           <div className={styles.photoSlide} key={`${photoIndex}-${photo.slice(0, 24)}`}>
             <Image

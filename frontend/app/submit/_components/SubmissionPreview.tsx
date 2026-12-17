@@ -23,6 +23,7 @@ type Team = {
   id: string;
   name: string;
   members: number;
+  includesPvp?: boolean;
 };
 
 type Props = {
@@ -116,7 +117,10 @@ export default function SubmissionPreview({
             className={`${styles.teamScore} ${getTeamVariantClassName(team.name)}`}
             key={team.id}
           >
-            <TeamChip team={team} />
+            <div className={styles.chipGroup}>
+              <TeamChip team={team} />
+              {team.includesPvp && <TeamChip team={{ id: `${team.id}-pvp`, name: "PVP" }} />}
+            </div>
             <span className={styles.calculation}>{team.members} × 1 =</span>
             <span className={`${teamChipStyles.scoreBubble} ${styles.points}`}>{team.members}</span>
             <span className={styles.pointsLabel}>pts</span>

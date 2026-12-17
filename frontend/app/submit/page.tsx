@@ -329,9 +329,12 @@ export default function SubmitPage() {
       Boolean(pvpTargetTeamId) &&
       nonPvpTeams.some((team) => team.id === pvpTargetTeamId);
 
-    if (canAssignPvp) {
+    // includesPvp is true only when PVP members were tagged and their points merged into a team.
+    if (canAssignPvp && pvpPoints > 0) {
       return nonPvpTeams.map((team) =>
-        team.id === pvpTargetTeamId ? { ...team, members: team.members + pvpPoints } : team,
+        team.id === pvpTargetTeamId
+          ? { ...team, members: team.members + pvpPoints, includesPvp: true }
+          : team,
       );
     }
 

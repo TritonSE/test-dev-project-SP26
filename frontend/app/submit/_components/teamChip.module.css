@@ -1,9 +1,9 @@
 .teamChip {
-  --team-chip-width: 88px;
+  /* Same width as the "Banyan Roots" chip; every team chip uses it. */
+  --team-chip-width: 104px;
   --team-chip-height: 31px;
-  width: fit-content;
-  min-width: var(--team-chip-width);
-  max-width: 100%;
+  flex: 0 0 auto;
+  width: var(--team-chip-width);
   height: var(--team-chip-height);
   padding: 5px 10px;
   gap: 10px;
@@ -25,8 +25,8 @@
 }
 
 .label {
-  min-width: 0;
-  max-width: 100%;
+  flex: 0 0 auto;
+  font-size: 12px;
   line-height: 1;
   transform: rotate(0deg);
   opacity: 1;
