@@ -86,13 +86,24 @@ async function seedSubmissions(teamsByName: TeamsByName, membersByName: MembersB
           `Team in point allocation for "${submission.eventName}"`,
         )._id,
       }));
-      const tags = submission.tags.map((tag) => ({
-        ...tag,
-        member: getUniqueMember(
+      const resolvedTags = submission.tags.map((tag) => {
+        const taggedMember = getUniqueMember(
           membersByName,
           tag.member,
           `Tag in submission "${submission.eventName}"`,
-        )._id,
+        );
+        return {
+          photoIndex: tag.photoIndex,
+          member: taggedMember,
+          x: tag.x,
+          y: tag.y,
+        };
+      });
+      const tags = resolvedTags.map((tag) => ({
+        photoIndex: tag.photoIndex,
+        member: tag.member._id,
+        x: tag.x,
+        y: tag.y,
       }));
       const member = getUniqueMember(
         membersByName,
@@ -115,6 +126,13 @@ async function seedSubmissions(teamsByName: TeamsByName, membersByName: MembersB
         throw new Error(`Unexpected PVP target for "${submission.eventName}"`);
       }
 
+      const uniqueTaggedMembers = [
+        ...new Map(
+          resolvedTags.map((tag) => [tag.member._id.toString(), tag.member] as const),
+        ).values(),
+      ];
+      const pvpPoints = uniqueTaggedMembers.filter((taggedMember) => taggedMember.isPVP).length;
+
       const insertedSubmission = await Submission.create({
         photoKeys: submission.photoKeys,
         eventName: submission.eventName,
@@ -124,6 +142,7 @@ async function seedSubmissions(teamsByName: TeamsByName, membersByName: MembersB
         tags,
         pvpHandling: submission.pvpHandling,
         pvpTargetTeam: targetTeam?._id ?? null,
+        ...(submission.pvpHandling === "yes" ? { pvpPoints } : {}),
         status: submission.status,
         reviewedAt: submission.reviewedAt,
         member: member._id,
