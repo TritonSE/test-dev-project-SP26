@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -29,7 +31,8 @@ export const uploadFileToS3 = async (
   originalFilename: string,
   mimeType: string,
 ): Promise<string> => {
-  const uniqueFilename = `uploads/${Date.now()}-${originalFilename}`;
+  const extension = /\.[a-z0-9]{1,10}$/i.exec(originalFilename)?.[0] ?? "";
+  const uniqueFilename = `uploads/${randomUUID()}${extension}`;
 
   const command = new PutObjectCommand({
     Bucket: aws_s3_bucket_name,
