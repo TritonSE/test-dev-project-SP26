@@ -26,9 +26,18 @@ type Team = {
   includesPvp?: boolean;
 };
 
+type Submitter = {
+  memberName: string;
+  photoUrl: string | null;
+  teamId: string;
+  teamName: string;
+  isPvp: boolean;
+};
+
 type Props = {
   photos: string[];
   tagsByPhoto: TaggedMember[][];
+  submitter: Submitter | null;
   teams: Team[];
   eventDetails: EventDetails;
   isSubmitting: boolean;
@@ -39,14 +48,13 @@ type Props = {
 export default function SubmissionPreview({
   photos,
   tagsByPhoto,
+  submitter,
   teams,
   eventDetails,
   isSubmitting,
   submitError,
   onSubmit,
 }: Props) {
-  const taggedMembers = tagsByPhoto.flat();
-  const submitter = taggedMembers[0];
   const formattedDate = eventDetails.eventDate
     ? new Date(`${eventDetails.eventDate}T00:00:00`).toLocaleDateString(undefined, {
         month: "numeric",
@@ -60,14 +68,25 @@ export default function SubmissionPreview({
       <div className={styles.submitterRow}>
         <div className={styles.identity}>
           <div className={styles.avatar} aria-hidden="true">
-            <svg viewBox="0 0 40 40" fill="none">
-              <circle cx="20" cy="14" r="7" fill="currentColor" />
-              <path d="M7 34c0-7.18 5.82-13 13-13s13 5.82 13 13" fill="currentColor" />
-            </svg>
+            {submitter?.photoUrl ? (
+              <Image
+                src={submitter.photoUrl}
+                alt=""
+                fill
+                sizes="42px"
+                className={styles.avatarImage}
+                unoptimized
+              />
+            ) : (
+              <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="14" r="7" fill="currentColor" />
+                <path d="M7 34c0-7.18 5.82-13 13-13s13 5.82 13 13" fill="currentColor" />
+              </svg>
+            )}
           </div>
           <span className={styles.submitterName}>{submitter?.memberName ?? ""}</span>
         </div>
-        {submitter && (
+        {submitter && (submitter.isPvp || submitter.teamName) && (
           <div className={styles.submitterTeam}>
             <TeamChip
               team={{

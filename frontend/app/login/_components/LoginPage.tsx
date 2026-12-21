@@ -2,35 +2,40 @@
 
 /* eslint-disable perfectionist/sort-imports */
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import BackIcon from "@/public/ep_back.svg";
 import DropdownArrow from "@/public/Vector.svg";
 
+import AuthLayout from "./AuthLayout";
+import ProfilePicturePrompt from "./ProfilePicturePrompt";
 import styles from "./loginPage.module.css";
+import { useSession } from "../../providers/SessionProvider";
+
+import type { StaticImageData } from "next/image";
 /* eslint-enable perfectionist/sort-imports */
 
 type Member = {
   name: string;
-  [key: string]: unknown;
   _id: string;
+  team: string;
+  isPVP: boolean;
+  photoUrl: string | null;
 };
-
-// Simple helper type to safely handle Next.js static asset imports
-type StaticImageData = { src: string; height: number; width: number; blurDataURL?: string };
 
 // Add props type
 type LoginPageProps = {
-  onBack?: () => void;
+  onBack: () => void;
+  onLoginAsAdmin: () => void;
+  onContinue: () => void;
 };
 
-export default function LoginPage({ onBack }: LoginPageProps) {
+export default function LoginPage({ onBack, onLoginAsAdmin, onContinue }: LoginPageProps) {
+  const { setMember } = useSession();
   const [members, setMembers] = useState<Member[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [_selectedName, setSelectedName] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const router = useRouter();
+  const [profileMember, setProfileMember] = useState<Member | null>(null);
 
   useEffect(() => {
     async function loadMembers() {
@@ -79,103 +84,110 @@ export default function LoginPage({ onBack }: LoginPageProps) {
     return fullName.startsWith(search);
   });
 
-  const handleContinue = () => {
-    if (!searchTerm.trim()) return;
+  const handleContinue = async () => {
+    if (!_selectedName) return;
 
-    router.push(`/welcome?name=${encodeURIComponent(searchTerm)}`);
-  };
+    const selectedMember = members.find((member) => member.name === _selectedName);
+    if (!selectedMember) return;
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack(); // Call the onBack prop if provided
-    } else {
-      router.push("/login"); // Fallback to route navigation
+    try {
+      const res = await fetch("/api/config/select-member", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ memberId: selectedMember._id }),
+      });
+
+      if (!res.ok) return;
+
+      setMember(selectedMember);
+
+      if (selectedMember.photoUrl) {
+        onContinue();
+      } else {
+        setProfileMember(selectedMember);
+      }
+    } catch (error) {
+      console.error("Unable to select member:", error);
     }
   };
 
+  if (profileMember) {
+    return (
+      <ProfilePicturePrompt
+        member={profileMember}
+        onBack={() => setProfileMember(null)}
+        onComplete={onContinue}
+      />
+    );
+  }
+
   return (
-    <main className={styles.container}>
-      <button className={styles.backButton} onClick={handleBack}>
-        <Image src={BackIcon as StaticImageData} alt="back" />
-      </button>
-
-      <div className={styles.layoutWrapper}>
-        <div className={styles.headerSection}>
-          <Image
-            src="/tseLogo.png"
-            alt="TSE Logo"
-            width={356}
-            height={286}
-            className={styles.tseLogo}
-          />
-          <h1 className={styles.orgTitle}>Triton Software Engineering</h1>
-          <p className={styles.orgSubtitle}>Track Social Points Easier</p>
-        </div>
-
-        <div className={styles.inputCard}>
-          <span className={styles.label}>Name</span>
-          <div className={styles.dropdownWrapper}>
-            <div
-              onClick={() => setDropdownOpen(!dropdownOpen)}
-              className={`${styles.inputBox} ${dropdownOpen ? styles.inputBoxOpen : ""}`}
-            >
-              <input
-                type="text"
-                placeholder="John Doe"
-                value={searchTerm}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  const value = e.target.value;
-                  setSearchTerm(value);
-                  setDropdownOpen(value.length > 0);
-                }}
-                className={styles.input}
-              />
-
-              <Image
-                src={DropdownArrow as StaticImageData}
-                alt="dropdown arrow"
-                className={`${styles.dropdownArrow} ${!dropdownOpen ? styles.arrowOpen : ""}`}
-              />
-
-              <span className={`${styles.helper} ${dropdownOpen ? styles.helperHidden : ""}`}>
-                Enter your name
-              </span>
-            </div>
-            {dropdownOpen && (
-              <div className={`${styles.dropdownList} ${styles.dropdownOpen}`}>
-                {filteredMembers.length > 0 ? (
-                  filteredMembers.map((m) => (
-                    <button
-                      key={m._id}
-                      onClick={() => {
-                        setSelectedName(m.name);
-                        setSearchTerm(m.name);
-                        setDropdownOpen(false);
-                      }}
-                      className={styles.dropdownItem}
-                    >
-                      {m.name}
-                    </button>
-                  ))
-                ) : (
-                  <div className={styles.noResults}>No matching names</div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.buttonContainer}>
-          <button
-            className={styles.continueButton}
-            onClick={() => {
-              void handleContinue();
-            }}
+    <AuthLayout
+      title="Welcome!"
+      titleSize="large"
+      subtitle="Log in and start tracking social points"
+      onContinue={handleContinue}
+      onBack={onBack}
+      secondaryAction={
+        <button className={styles.loginAdminButton} onClick={onLoginAsAdmin} type="button">
+          Log in as Admin
+        </button>
+      }
+    >
+      <div>
+        <span className={styles.label}>Name</span>
+        <div className={styles.dropdownWrapper}>
+          <div
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            className={`${styles.inputBox} ${dropdownOpen ? styles.inputBoxOpen : ""}`}
           >
-            CONTINUE
-          </button>
+            <input
+              type="text"
+              placeholder="John Doe"
+              value={searchTerm}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const value = e.target.value;
+                setSearchTerm(value);
+                setDropdownOpen(value.length > 0);
+              }}
+              className={styles.input}
+            />
+
+            <Image
+              src={DropdownArrow as StaticImageData}
+              alt="dropdown arrow"
+              className={`${styles.dropdownArrow} ${!dropdownOpen ? styles.arrowOpen : ""}`}
+            />
+
+            <span className={`${styles.helper} ${dropdownOpen ? styles.helperHidden : ""}`}>
+              Enter your name
+            </span>
+          </div>
+          {dropdownOpen && (
+            <div className={`${styles.dropdownList} ${styles.dropdownOpen}`}>
+              {filteredMembers.length > 0 ? (
+                filteredMembers.map((m) => (
+                  <button
+                    key={m._id}
+                    onClick={() => {
+                      setSelectedName(m.name);
+                      setSearchTerm(m.name);
+                      setDropdownOpen(false);
+                    }}
+                    className={styles.dropdownItem}
+                    type="button"
+                  >
+                    {m.name}
+                  </button>
+                ))
+              ) : (
+                <div className={styles.noResults}>No matching names</div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-    </main>
+    </AuthLayout>
   );
 }

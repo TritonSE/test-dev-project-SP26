@@ -59,18 +59,21 @@ export const createSubmission = async (req: Request, res: Response) => {
 
   const photoKeys: string[] = [];
   try {
+    if (!req.session.codeVerified || !req.session.memberId) {
+      return res.status(401).json({ error: "You must be logged in to submit." });
+    }
+
+    const submitter = await Member.findById(req.session.memberId);
+    if (!submitter) {
+      return res.status(401).json({ error: "Your logged-in member could not be found." });
+    }
+
     const uniqueMemberIds = [...new Set(tags.map((tag) => tag.memberId))];
     const taggedMembers = await Member.find({
       _id: { $in: uniqueMemberIds.map((id) => new Types.ObjectId(id)) },
     });
     if (taggedMembers.length !== uniqueMemberIds.length) {
       return res.status(400).json({ error: "One or more tagged members could not be found." });
-    }
-
-    const membersById = new Map(taggedMembers.map((member) => [member._id.toString(), member]));
-    const firstTaggedMember = membersById.get(tags[0].memberId);
-    if (!firstTaggedMember) {
-      return res.status(400).json({ error: "The submitter could not be found." });
     }
 
     // One point per unique member, even if they appear in multiple photo tags.
@@ -130,7 +133,7 @@ export const createSubmission = async (req: Request, res: Response) => {
       })),
       pvpHandling,
       ...(pvpHandling === "yes" ? { pvpTargetTeam: pvpTargetTeamId, pvpPoints } : {}),
-      member: firstTaggedMember._id,
+      member: submitter._id,
       status: "pending",
     }).save();
 
