@@ -1,24 +1,32 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+
+import { useSession } from "../../providers/SessionProvider";
 
 import styles from "./success.module.css";
 
 export default function ConfirmationPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const name = searchParams.get("name") || "Karen";
-  const avatar = searchParams.get("avatar") || "";
+  const { member, isLoading, error } = useSession();
+  const name = member?.name ?? "";
+  const avatar = member?.photoUrl || "/avatar.png";
 
   useEffect(() => {
+    if (isLoading || error) return;
+    if (!member) {
+      router.replace("/login");
+      return;
+    }
+
     const timer = setTimeout(() => {
       router.push("/rankings");
     }, 3000);
 
     return () => clearTimeout(timer);
-  }, [name, router]);
+  }, [error, isLoading, member, router]);
 
   return (
     <div className={styles.confirmationContainer}>
@@ -30,11 +38,15 @@ export default function ConfirmationPage() {
       <p className={styles.redirectMessage}>Redirecting to leaderboard...</p>
 
       <div className={styles.avatar}>
-        {avatar ? (
-          <Image src={avatar} alt={name} width={173} height={173} />
-        ) : (
-          <Image src="/avatar.png" alt={`${name} avatar`} width={173} height={173} />
-        )}
+        <Image
+          src={avatar}
+          alt={name ? `${name} avatar` : "Member avatar"}
+          fill
+          sizes="(max-width: 402px) 43vw, 173px"
+          className={styles.avatarImage}
+          loading="eager"
+          unoptimized
+        />
       </div>
 
       <div className={styles.spinner} />

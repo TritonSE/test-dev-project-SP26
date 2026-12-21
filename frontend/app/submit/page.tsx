@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useSession } from "../providers/SessionProvider";
+
 import SubmissionForm from "./_components/SubmissionForm";
 import SubmissionPreview from "./_components/SubmissionPreview";
 import { clearPendingPhotos, loadPendingPhotos } from "./photoStorage";
@@ -37,6 +39,7 @@ function getLocalDateString(date = new Date()) {
 
 export default function SubmitPage() {
   const router = useRouter();
+  const { member: sessionMember, isLoading: isSessionLoading, error: sessionError } = useSession();
 
   const [pageState, setPageState] = useState<number>(0);
   const [eventDetails, setEventDetails] = useState<EventDetails>({
@@ -72,6 +75,12 @@ export default function SubmitPage() {
   const hasLoaded = useRef(false);
   const photoUrlsRef = useRef<string[]>([]);
   const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isSessionLoading && !sessionError && !sessionMember) {
+      router.replace("/login");
+    }
+  }, [isSessionLoading, router, sessionError, sessionMember]);
 
   useEffect(() => {
     if (hasLoaded.current) return;
@@ -293,6 +302,18 @@ export default function SubmitPage() {
     return result;
   }, [tagsByPhoto]);
 
+  const submitter = useMemo(() => {
+    if (!sessionMember) return null;
+
+    return {
+      memberName: sessionMember.name,
+      photoUrl: sessionMember.photoUrl,
+      teamId: sessionMember.team,
+      teamName: members.find((member) => member.id === sessionMember._id)?.teamName ?? "",
+      isPvp: sessionMember.isPVP,
+    };
+  }, [members, sessionMember]);
+
   const teams = useMemo(() => {
     const teamMap = new Map<
       string,
@@ -348,6 +369,11 @@ export default function SubmitPage() {
 
   async function handleSubmit() {
     if (isSubmittingRef.current) return;
+    if (!sessionMember) {
+      setSubmitError("Please log in before submitting.");
+      return;
+    }
+
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError("");
@@ -375,6 +401,7 @@ export default function SubmitPage() {
 
       const response = await fetch("/api/submissions", {
         method: "POST",
+        credentials: "include",
         body: formData,
       });
       const result = (await response.json()) as { error?: string };
@@ -382,9 +409,7 @@ export default function SubmitPage() {
         throw new Error(result.error ?? "Failed to submit event.");
       }
 
-      router.push(
-        `/submit/success?name=${encodeURIComponent(allTaggedMembers[0]?.memberName ?? "")}`,
-      );
+      router.push("/submit/success");
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Failed to submit event.");
       isSubmittingRef.current = false;
@@ -885,6 +910,7 @@ export default function SubmitPage() {
         <SubmissionPreview
           photos={photos}
           tagsByPhoto={tagsByPhoto}
+          submitter={submitter}
           teams={pointAllocationTeams}
           eventDetails={eventDetails}
           isSubmitting={isSubmitting}
