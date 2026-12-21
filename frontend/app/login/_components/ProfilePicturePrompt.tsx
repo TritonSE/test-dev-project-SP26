@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { useSession } from "../../providers/SessionProvider";
+
 import styles from "./profilePicturePrompt.module.css";
 
 import BackIcon from "@/public/ep_back.svg";
@@ -11,13 +13,15 @@ import pic_placeholder from "@/public/profile_placeholder.svg";
 type Member = {
   name: string;
   _id: string;
+  team: string;
+  isPVP: boolean;
   photoUrl: string | null;
 };
 
 type ProfilePicturePromptProps = {
   member: Member;
   onBack: () => void;
-  onComplete: (memberName: string) => void;
+  onComplete: () => void;
 };
 
 type StaticImageData = { src: string; height: number; width: number; blurDataURL?: string };
@@ -27,6 +31,7 @@ export default function ProfilePicturePrompt({
   onBack,
   onComplete,
 }: ProfilePicturePromptProps) {
+  const { setMember } = useSession();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -64,7 +69,13 @@ export default function ProfilePicturePrompt({
         throw new Error("Failed to upload profile picture");
       }
 
-      onComplete(member.name);
+      const result = (await response.json()) as { photoUrl?: unknown };
+      if (typeof result.photoUrl !== "string" || !result.photoUrl) {
+        throw new Error("The uploaded profile picture URL was missing.");
+      }
+
+      setMember({ ...member, photoUrl: result.photoUrl });
+      onComplete();
     } catch (uploadError) {
       console.error("Error uploading profile picture:", uploadError);
       setError("We couldn't upload that picture. Please try again.");
@@ -113,11 +124,7 @@ export default function ProfilePicturePrompt({
 
         {error && <p className={styles.error}>{error}</p>}
         {!selectedFile && (
-          <button
-            className={styles.skipButton}
-            type="button"
-            onClick={() => onComplete(member.name)}
-          >
+          <button className={styles.skipButton} type="button" onClick={onComplete}>
             SKIP FOR NOW
           </button>
         )}

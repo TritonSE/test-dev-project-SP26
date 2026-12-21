@@ -18,8 +18,6 @@ export default function Welcome({ memberName, photoUrl }: WelcomeProps) {
         {memberName}!
       </h1>
 
-      <p className={styles.loadMessage}>Logging you in now...</p>
-
       <div className={styles.avatar}>
         {photoUrl ? (
           <Image

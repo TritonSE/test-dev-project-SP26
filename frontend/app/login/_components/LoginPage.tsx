@@ -26,7 +26,7 @@ type Member = {
 type LoginPageProps = {
   onBack: () => void;
   onLoginAsAdmin: () => void;
-  onContinue: (memberName: string) => void;
+  onContinue: () => void;
 };
 
 export default function LoginPage({ onBack, onLoginAsAdmin, onContinue }: LoginPageProps) {
@@ -103,7 +103,7 @@ export default function LoginPage({ onBack, onLoginAsAdmin, onContinue }: LoginP
       setMember(selectedMember);
 
       if (selectedMember.photoUrl) {
-        onContinue(_selectedName);
+        onContinue();
       } else {
         setProfileMember(selectedMember);
       }

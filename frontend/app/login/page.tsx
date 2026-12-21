@@ -33,8 +33,8 @@ export default function Page() {
     router.push("/admin");
   };
 
-  const continueToWelcomePage = (memberName: string) => {
-    router.push(`/rankings?name=${encodeURIComponent(memberName)}`);
+  const continueToWelcomePage = () => {
+    router.push("/rankings");
   };
 
   if (step === "authentication") {
