@@ -26,6 +26,7 @@ export default function AdminLoginPage({ onBack, onContinue }: AdminLoginPagePro
       const res = await fetch("/api/config/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ code: password, accountType: "admin" }),
       });
 

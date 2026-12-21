@@ -29,6 +29,9 @@ const aws_s3_bucket_name = process.env.AWS_S3_BUCKET_NAME;
 if (!process.env.EXPIRATION_TIME) throw InternalError.NO_EXPIRATION_TIME;
 const expiration_time = process.env.EXPIRATION_TIME;
 
+if (!process.env.SESSION_SECRET) throw InternalError.NO_SESSION_SECRET;
+const session_secret = process.env.SESSION_SECRET;
+
 export {
   database_url,
   frontend_origin,
@@ -38,4 +41,5 @@ export {
   aws_secret_access_key,
   aws_s3_bucket_name,
   expiration_time,
+  session_secret,
 };

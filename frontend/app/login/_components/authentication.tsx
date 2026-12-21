@@ -23,6 +23,7 @@ export default function Authentication({ onContinue }: AuthenticationProps) {
       const res = await fetch(`/api/config/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ code, accountType: "member" }),
       });
 

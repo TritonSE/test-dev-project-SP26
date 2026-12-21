@@ -1,9 +1,10 @@
 import cors from "cors";
 import "dotenv/config";
 import express from "express";
+import session from "express-session";
 import multer from "multer";
 
-import { frontend_origin } from "./config";
+import { frontend_origin, session_secret } from "./config";
 import configRouter from "./routes/configRoutes";
 import membersRouter from "./routes/memberRoutes";
 import rankingsRouter from "./routes/rankingRoutes";
@@ -17,10 +18,25 @@ const app = express();
 app.use(
   cors({
     origin: frontend_origin,
+    credentials: true,
   }),
 );
 
 app.use(express.json());
+
+app.use(
+  session({
+    secret: session_secret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    },
+  }),
+);
 
 app.use("/api/members", membersRouter);
 app.use("/api/rankings", rankingsRouter);

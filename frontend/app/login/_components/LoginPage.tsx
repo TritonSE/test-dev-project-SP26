@@ -9,6 +9,7 @@ import DropdownArrow from "@/public/Vector.svg";
 import AuthLayout from "./AuthLayout";
 import ProfilePicturePrompt from "./ProfilePicturePrompt";
 import styles from "./loginPage.module.css";
+import { useSession } from "../../providers/SessionProvider";
 
 import type { StaticImageData } from "next/image";
 /* eslint-enable perfectionist/sort-imports */
@@ -16,6 +17,8 @@ import type { StaticImageData } from "next/image";
 type Member = {
   name: string;
   _id: string;
+  team: string;
+  isPVP: boolean;
   photoUrl: string | null;
 };
 
@@ -27,6 +30,7 @@ type LoginPageProps = {
 };
 
 export default function LoginPage({ onBack, onLoginAsAdmin, onContinue }: LoginPageProps) {
+  const { setMember } = useSession();
   const [members, setMembers] = useState<Member[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [_selectedName, setSelectedName] = useState("");
@@ -80,16 +84,31 @@ export default function LoginPage({ onBack, onLoginAsAdmin, onContinue }: LoginP
     return fullName.startsWith(search);
   });
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!_selectedName) return;
 
     const selectedMember = members.find((member) => member.name === _selectedName);
     if (!selectedMember) return;
 
-    if (selectedMember.photoUrl) {
-      onContinue(_selectedName);
-    } else {
-      setProfileMember(selectedMember);
+    try {
+      const res = await fetch("/api/config/select-member", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ memberId: selectedMember._id }),
+      });
+
+      if (!res.ok) return;
+
+      setMember(selectedMember);
+
+      if (selectedMember.photoUrl) {
+        onContinue(_selectedName);
+      } else {
+        setProfileMember(selectedMember);
+      }
+    } catch (error) {
+      console.error("Unable to select member:", error);
     }
   };
 

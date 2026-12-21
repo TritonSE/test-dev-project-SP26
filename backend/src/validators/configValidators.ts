@@ -10,6 +10,11 @@ const handleValidationErrors = (req: Request, res: Response, next: NextFunction)
   next();
 };
 
+export const validateSelectMemberBody = [
+  body("memberId").isMongoId().withMessage("memberId must be a valid MongoDB ID").bail(),
+  handleValidationErrors,
+];
+
 export const validateAuthVerifyBody = [
   body("code")
     .isString()
