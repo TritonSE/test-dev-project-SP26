@@ -1,10 +1,11 @@
-import cors from "cors";
 import "dotenv/config";
+import MongoStore from "connect-mongo";
+import cors from "cors";
 import express from "express";
 import session from "express-session";
 import multer from "multer";
 
-import { frontend_origin, session_secret } from "./config";
+import { database_url, frontend_origin, session_secret } from "./config";
 import configRouter from "./routes/configRoutes";
 import membersRouter from "./routes/memberRoutes";
 import rankingsRouter from "./routes/rankingRoutes";
@@ -27,6 +28,11 @@ app.use(express.json());
 app.use(
   session({
     secret: session_secret,
+    store: MongoStore.create({
+      mongoUrl: database_url,
+      collectionName: "sessions",
+      ttl: 60 * 60 * 24 * 7,
+    }),
     resave: false,
     saveUninitialized: false,
     cookie: {
