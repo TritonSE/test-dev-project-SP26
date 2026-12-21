@@ -5,10 +5,12 @@ import { getPresignedImageUrl } from "../utils/s3";
 import type { Request, Response } from "express";
 
 declare module "express-session" {
-  type SessionData = {
+  // Module augmentation requires an interface.
+  // eslint-disable-next-line ts/consistent-type-definitions
+  interface SessionData {
     codeVerified?: boolean;
     memberId?: string;
-  };
+  }
 }
 
 type authVerifyBody = {

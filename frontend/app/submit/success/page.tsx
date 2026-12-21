@@ -14,7 +14,7 @@ export default function ConfirmationPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      router.push(`/leaderboard?name=${encodeURIComponent(name)}`);
+      router.push("/rankings");
     }, 3000);
 
     return () => clearTimeout(timer);

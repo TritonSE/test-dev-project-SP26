@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+
+import { useSession } from "../providers/SessionProvider";
 
 import Leaderboard from "./_components/Leaderboard";
 import Rankings from "./_components/Rankings";
@@ -47,8 +49,7 @@ const preloadImage = async (imageUrl: string, label: string) =>
 
 function RankingsPageContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const selectedMemberName = searchParams.get("name");
+  const { member: sessionMember, isLoading: isSessionLoading, error: sessionError } = useSession();
   const [stage, setStage] = useState<Stage>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [member, setMember] = useState<Member | null>(null);
@@ -57,48 +58,39 @@ function RankingsPageContent() {
   const [loadedTeamImages, setLoadedTeamImages] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!selectedMemberName?.trim()) {
+    if (!isSessionLoading && !sessionError && !sessionMember) {
       router.replace("/login");
     }
-  }, [router, selectedMemberName]);
+  }, [isSessionLoading, router, sessionError, sessionMember]);
 
   useEffect(() => {
-    if (!selectedMemberName?.trim()) return;
+    if (isSessionLoading || sessionError || !sessionMember) return;
 
-    const memberName = selectedMemberName;
+    const activeMember = sessionMember;
     const controller = new AbortController();
     setStage("loading");
     setLoadError(null);
 
     async function loadPageData() {
       try {
-        const [membersResponse, teamsResponse, submissionsResponse] = await Promise.all([
-          fetch("/api/members", { signal: controller.signal }),
+        const [teamsResponse, submissionsResponse] = await Promise.all([
           fetch("/api/teams/", { signal: controller.signal }),
           fetch("/api/submissions/", { signal: controller.signal }),
         ]);
 
-        if (!membersResponse.ok || !teamsResponse.ok || !submissionsResponse.ok) {
+        if (!teamsResponse.ok || !submissionsResponse.ok) {
           throw new Error("Failed to fetch rankings data");
         }
 
-        const [membersData, teamsData, submissionsData] = (await Promise.all([
-          membersResponse.json(),
+        const [teamsData, submissionsData] = (await Promise.all([
           teamsResponse.json(),
           submissionsResponse.json(),
-        ])) as [Member[], Team[], Submission[]];
-
-        const selectedMember = membersData.find(
-          (item) => item.name.trim().toLowerCase() === memberName.trim().toLowerCase(),
-        );
-        if (!selectedMember) {
-          throw new Error(`Selected member "${memberName}" was not found`);
-        }
+        ])) as [Team[], Submission[]];
 
         const topTeams = [...teamsData].sort((a, b) => b.points - a.points).slice(0, 3);
         const [memberImageLoaded, imageEntries] = await Promise.all([
-          selectedMember.photoUrl
-            ? preloadImage(selectedMember.photoUrl, `member "${selectedMember.name}"`)
+          activeMember.photoUrl
+            ? preloadImage(activeMember.photoUrl, `member "${activeMember.name}"`)
             : Promise.resolve(false),
           Promise.all(
             topTeams.map(async (team): Promise<[string, string] | null> => {
@@ -114,8 +106,9 @@ function RankingsPageContent() {
         if (controller.signal.aborted) return;
 
         setMember({
-          ...selectedMember,
-          photoUrl: memberImageLoaded ? selectedMember.photoUrl : null,
+          _id: activeMember._id,
+          name: activeMember.name,
+          photoUrl: memberImageLoaded ? activeMember.photoUrl : null,
         });
         setLoadedTeamImages(
           Object.fromEntries(
@@ -137,7 +130,7 @@ function RankingsPageContent() {
     void loadPageData();
 
     return () => controller.abort();
-  }, [selectedMemberName]);
+  }, [isSessionLoading, sessionError, sessionMember]);
 
   useEffect(() => {
     if (stage !== "member" && stage !== "top-team") return;
@@ -190,9 +183,5 @@ function RankingsPageContent() {
 }
 
 export default function RankingsPage() {
-  return (
-    <Suspense fallback={null}>
-      <RankingsPageContent />
-    </Suspense>
-  );
+  return <RankingsPageContent />;
 }
