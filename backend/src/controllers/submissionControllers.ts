@@ -9,20 +9,17 @@ const resolvePhotoUrls = async (photoKeys: string[]) =>
 export const getSubmissions = async (req: Request, res: Response) => {
   try {
     const { status } = req.query;
-    const filter: Record<string, unknown> = {};
-    if (status && typeof status === "string") {
-      filter.status = status;
-    }
+    const filter =
+      status && typeof status === "string"
+        ? { status: status as "pending" | "approved" | "rejected" }
+        : {};
     const submissions = await Submission.find(filter);
 
     const submissionsWithUrls = await Promise.all(
-      submissions.map(async (submission) => {
-        const photoUrls = await resolvePhotoUrls(submission.photoKeys);
-        return {
-          ...submission.toObject(),
-          photoUrls,
-        };
-      }),
+      submissions.map(async (submission) => ({
+        ...submission.toObject(),
+        photoUrls: await resolvePhotoUrls(submission.photoKeys),
+      })),
     );
 
     res.status(200).json(submissionsWithUrls);
@@ -43,27 +40,13 @@ export const createSubmission = async (req: Request, res: Response) => {
   }
 };
 
-type UpdateSubmissionBody = Partial<{
-  photoKeys: string[];
-  eventName: string;
-  date: Date;
-  location: string;
-  pointAllocation: { team: string; points: number }[];
-  status: "pending" | "approved" | "rejected";
-  member: string;
-}>;
-
 export const updateSubmission = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const updatedSubmission = await Submission.findByIdAndUpdate(
-      id,
-      req.body as UpdateSubmissionBody,
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+    const updatedSubmission = await Submission.findByIdAndUpdate(id, req.body as Parameters<typeof Submission.findByIdAndUpdate>[1], {
+      new: true,
+      runValidators: true,
+    });
     if (!updatedSubmission) {
       return res.status(404).json({ error: "Submission not found." });
     }
