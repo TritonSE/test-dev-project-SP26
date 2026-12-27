@@ -284,11 +284,7 @@ export default function SubmissionHistory() {
         <button className={styles.pageBtn} onClick={() => goToPage(1)} disabled={page === 1}>
           «
         </button>
-        <button
-          className={styles.pageBtn}
-          onClick={() => goToPage(page - 1)}
-          disabled={page === 1}
-        >
+        <button className={styles.pageBtn} onClick={() => goToPage(page - 1)} disabled={page === 1}>
           ‹
         </button>
         <input
