@@ -24,6 +24,7 @@ function formatDate(dateStr: string): string {
     month: "2-digit",
     day: "2-digit",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -108,10 +109,9 @@ export default function SubmissionCard({ submission, teams, members, onApprove, 
 
   const pvpDisplay = (() => {
     if (submission.pvpHandling === "no") return "No";
-    const pvpAlloc = submission.pointAllocation.find((a) => a.team === submission.pvpTargetTeam);
-    if (!pvpAlloc) return "Yes";
-    const teamName = getTeamName(pvpAlloc.team, teams);
-    return `Yes, ${pvpAlloc.points} pt${pvpAlloc.points === 1 ? "" : "s"} to ${teamName}`;
+    const pts = submission.pvpPoints ?? 0;
+    const teamName = submission.pvpTargetTeam ? getTeamName(submission.pvpTargetTeam, teams) : "—";
+    return `Yes, ${pts} pt${pts === 1 ? "" : "s"} from PVP to ${teamName}`;
   })();
 
   const [overlayOpen, setOverlayOpen] = useState(false);

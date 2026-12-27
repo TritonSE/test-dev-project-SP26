@@ -172,6 +172,23 @@
   border: none;
 }
 
+.pageInput {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #428bcd;
+  font-size: 14px;
+  font-family: var(--font-karla), Arial, sans-serif;
+  text-align: center;
+  outline: none;
+  box-sizing: border-box;
+}
+
 /* ── Submission card ─────────────────────────────────────── */
 .card {
   width: 100%;

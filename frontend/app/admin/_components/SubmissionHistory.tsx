@@ -16,6 +16,7 @@ export type Submission = {
   tags: { photoIndex: number; member: string; x: number; y: number }[];
   pvpHandling: "yes" | "no";
   pvpTargetTeam?: string;
+  pvpPoints?: number;
   status: "pending" | "approved" | "rejected";
   member: string;
   reviewedAt?: string | null;
@@ -49,6 +50,7 @@ export default function SubmissionHistory() {
   const [members, setMembers] = useState<Member[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [page, setPage] = useState(1);
+  const [pageInput, setPageInput] = useState("1");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -170,9 +172,31 @@ export default function SubmissionHistory() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
+  const goToPage = (target: number) => {
+    const clamped = Math.min(totalPages, Math.max(1, target));
+    setPage(clamped);
+    setPageInput(String(clamped));
+  };
+
   const handleFilterChange = (tab: FilterTab) => {
     setActiveFilter(tab);
     setPage(1);
+    setPageInput("1");
+  };
+
+  const handlePageInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    const num = parseInt(pageInput, 10);
+    if (Number.isNaN(num)) {
+      setPageInput(String(page));
+    } else {
+      goToPage(num);
+    }
+    e.currentTarget.blur();
+  };
+
+  const handlePageInputBlur = () => {
+    setPageInput(String(page));
   };
 
   return (
@@ -257,35 +281,36 @@ export default function SubmissionHistory() {
       )}
 
       <div className={styles.pagination}>
-        <button className={styles.pageBtn} onClick={() => setPage(1)} disabled={page === 1}>
+        <button className={styles.pageBtn} onClick={() => goToPage(1)} disabled={page === 1}>
           «
         </button>
         <button
           className={styles.pageBtn}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
+          onClick={() => goToPage(page - 1)}
           disabled={page === 1}
         >
           ‹
         </button>
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-          <button
-            key={p}
-            onClick={() => setPage(p)}
-            className={[styles.pageBtn, page === p ? styles.pageBtnActive : ""].join(" ")}
-          >
-            {p}
-          </button>
-        ))}
+        <input
+          className={styles.pageInput}
+          type="text"
+          inputMode="numeric"
+          value={pageInput}
+          onChange={(e) => setPageInput(e.target.value)}
+          onKeyDown={handlePageInputKeyDown}
+          onBlur={handlePageInputBlur}
+          aria-label={`Page ${page} of ${totalPages}`}
+        />
         <button
           className={styles.pageBtn}
-          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          onClick={() => goToPage(page + 1)}
           disabled={page === totalPages}
         >
           ›
         </button>
         <button
           className={styles.pageBtn}
-          onClick={() => setPage(totalPages)}
+          onClick={() => goToPage(totalPages)}
           disabled={page === totalPages}
         >
           »
