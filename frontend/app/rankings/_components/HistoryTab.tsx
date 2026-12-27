@@ -13,9 +13,11 @@ type Submission = {
   _id: string;
   eventName: string;
   date: string;
+  reviewedAt: string | null;
   status: "pending" | "approved" | "rejected";
+  pvpHandling: "yes" | "no";
   photoUrls?: string[];
-  pointAllocation: { team: { teamName: string } | string; points: number }[];
+  pointAllocation: { team: string; points: number }[]; // team is a team ID
 };
 
 // What GET /api/rankings returns (see backend/src/models/Rankings.ts)
@@ -32,6 +34,7 @@ type Team = {
   _id: string;
   teamName: string;
   points: number;
+  isPVP: boolean;
 };
 
 // One item in the feed: a social alert or a ranking alert
@@ -80,8 +83,16 @@ function formatMonthDay(date: Date) {
   return `${month}/${day}`;
 }
 
-function getTotalPoints(submission: Submission) {
-  return submission.pointAllocation.reduce((sum, p) => sum + p.points, 0);
+// A social's date is when it was approved. But fall back to the event date if it has none
+function getReviewDate(submission: Submission) {
+  return new Date(submission.reviewedAt ?? submission.date);
+}
+
+// When pvpHandling is no, nobody gets the PVP team's points, so they don't count
+function getTotalPoints(submission: Submission, pvpTeamId?: string) {
+  return submission.pointAllocation
+    .filter((p) => !(submission.pvpHandling === "no" && p.team === pvpTeamId))
+    .reduce((sum, p) => sum + p.points, 0);
 }
 
 // Turn a ranking's team IDs into names, in the same order, for the weekly ranking popup
@@ -90,15 +101,6 @@ function getStandings(teamIds: string[], teams: Team[]) {
     id,
     name: teams.find((team) => team._id === id)?.teamName ?? "Unknown team",
   }));
-}
-
-function getTeamNames(submission: Submission, teams: Team[]) {
-  return submission.pointAllocation
-    .map((p) => {
-      if (typeof p.team !== "string") return p.team.teamName;
-      return teams.find((t) => t._id === p.team)?.teamName ?? "Unknown team";
-    })
-    .join(", ");
 }
 
 export default function HistoryTab() {
@@ -135,13 +137,14 @@ export default function HistoryTab() {
   }, []);
 
   const approvedSubmissions = submissions.filter((s) => s.status === "approved");
+  const pvpTeamId = teams.find((team) => team.isPVP)?._id;
 
   // Put social alerts and ranking alerts into one list, newest first
   const alerts: Alert[] = [
     ...approvedSubmissions.map((s): Alert => ({
       type: "social",
       id: s._id,
-      date: new Date(s.date),
+      date: getReviewDate(s),
       submission: s,
     })),
     ...rankings.map((r): Alert => ({
@@ -170,35 +173,34 @@ export default function HistoryTab() {
   // Numbers for the "This Month" card
   const now = new Date();
   const socialsThisMonth = approvedSubmissions.filter((s) => {
-    const date = new Date(s.date);
+    const date = getReviewDate(s);
     return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
   });
-  const pointsThisMonth = socialsThisMonth.reduce((sum, s) => sum + getTotalPoints(s), 0);
+  const pointsThisMonth = socialsThisMonth.reduce(
+    (sum, s) => sum + getTotalPoints(s, pvpTeamId),
+    0,
+  );
 
   const thisWeekStart = startOfWeek(now).getTime();
 
   return (
     <div className={styles.history}>
-      <div className={`${styles.card} ${styles.monthCard}`}>
+      <div className={styles.card}>
         <h2 className={styles.monthTitle}>This Month</h2>
 
-        {socialsThisMonth.length > 0 && (
-          <div className={styles.monthStats}>
-            <div className={styles.monthStat}>
-              <span className={styles.monthNumber}>+{socialsThisMonth.length}</span>
-              <span className={styles.monthLabel}>New Socials</span>
-            </div>
-
-            {pointsThisMonth > 0 && (
-              <div className={styles.monthStat}>
-                <span className={`${styles.monthNumber} ${styles.monthPoints}`}>
-                  +{pointsThisMonth}
-                </span>
-                <span className={styles.monthLabel}>Social Points</span>
-              </div>
-            )}
+        <div className={styles.monthStats}>
+          <div className={styles.monthStat}>
+            <span className={styles.monthNumber}>+{socialsThisMonth.length}</span>
+            <span className={styles.monthLabel}>New Socials</span>
           </div>
-        )}
+
+          <div className={styles.monthStat}>
+            <span className={`${styles.monthNumber} ${styles.monthPoints}`}>
+              +{pointsThisMonth}
+            </span>
+            <span className={styles.monthLabel}>Social Points</span>
+          </div>
+        </div>
       </div>
 
       <div className={styles.card}>
@@ -267,8 +269,8 @@ export default function HistoryTab() {
                       <span className={styles.alertText}>
                         <strong>New Social Alert:</strong>
                         <br />
-                        {getTeamNames(alert.submission, teams)}&apos;s {alert.submission.eventName}.
-                        <br />+{getTotalPoints(alert.submission)} points.
+                        {alert.submission.eventName}.
+                        <br />+{getTotalPoints(alert.submission, pvpTeamId)} points.
                       </span>
 
                       <span className={styles.alertDate}>{formatMonthDay(alert.date)}</span>
@@ -338,7 +340,7 @@ export default function HistoryTab() {
       {openPopup?.type === "rankChange" && (
         <HistoryRankChangePopup
           eventName={openPopup.submission?.eventName}
-          points={openPopup.submission ? getTotalPoints(openPopup.submission) : 0}
+          points={openPopup.submission ? getTotalPoints(openPopup.submission, pvpTeamId) : 0}
           photoUrls={openPopup.submission?.photoUrls ?? []}
           onClose={() => setOpenPopup(null)}
         />

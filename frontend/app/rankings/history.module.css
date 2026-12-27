@@ -42,8 +42,7 @@
   --radius-lg: 1.5rem;
   --z-index-popup: 50;
 
-  --month-card-min-height: 7rem;
-  --photo-aspect-ratio: 4 / 3;
+  --photo-aspect-ratio: 328 / 332; /* same as the submission form photos */
   --carousel-photo-width: 75%;
   --carousel-side-space: calc((100% - var(--carousel-photo-width)) / 2);
   --carousel-button-size: 1.75rem;
@@ -99,10 +98,6 @@
   font-size: var(--font-size-xl);
   font-weight: bold;
   color: var(--color-primary);
-}
-
-.monthCard {
-  min-height: var(--month-card-min-height);
 }
 
 .monthStats {
