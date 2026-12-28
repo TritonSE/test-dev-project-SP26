@@ -50,8 +50,8 @@ export default function TeamsManager() {
       });
 
       const updatedTeams = teams.map((t) => (t._id === teamId ? { ...t, points: newPoints } : t));
-      const newTop3 = [...updatedTeams].sort((a, b) => b.points - a.points).slice(0, 3);
-      const newTop3Ids = newTop3.map((t) => t._id);
+      const sortedAfter = [...updatedTeams].sort((a, b) => b.points - a.points);
+      const sortedAfterIds = sortedAfter.map((t) => t._id);
 
       const rankRes = await fetch("/api/rankings");
       const allRankings = (await rankRes.json()) as RankingEntry[];
@@ -60,19 +60,21 @@ export default function TeamsManager() {
       )[0];
 
       const prevIds = mostRecent?.rankings ?? [];
-      const rankingChanged = !mostRecent || newTop3Ids.some((id, i) => id !== prevIds[i]);
+      const rankingChanged = !mostRecent || sortedAfterIds.some((id, i) => id !== prevIds[i]);
 
       if (rankingChanged) {
-        const firstChange = newTop3.findIndex((t, i) => t._id !== (prevIds[i] ?? ""));
+        const firstChange = sortedAfter
+          .slice(0, 3)
+          .findIndex((t, i) => t._id !== (prevIds[i] ?? ""));
         const changeIdx = firstChange >= 0 ? firstChange : 0;
-        const messageTeam = newTop3[changeIdx];
+        const messageTeam = sortedAfter[changeIdx];
 
         await fetch("/api/rankings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: `${messageTeam?.teamName ?? "A team"} is now in ${POSITIONS[changeIdx]} place!`,
-            rankings: newTop3Ids,
+            rankings: sortedAfterIds,
             source: "pointsAdjustment",
             submission: null,
           }),

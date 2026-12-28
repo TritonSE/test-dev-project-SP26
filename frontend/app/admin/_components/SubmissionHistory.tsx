@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import SubmissionCard from "./SubmissionCard";
 import styles from "./submissionHistory.module.css";
@@ -51,6 +51,7 @@ export default function SubmissionHistory() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const [page, setPage] = useState(1);
   const [pageInput, setPageInput] = useState("1");
+  const justNavigatedRef = useRef(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -82,15 +83,16 @@ export default function SubmissionHistory() {
     submissionId: string,
     adjustedAllocations: { team: string; points: number }[],
   ) => {
-    const sortedBefore = [...teams]
-      .sort((a, b) => b.points - a.points)
-      .slice(0, 3)
-      .map((t) => t._id);
+    const sortedBefore = [...teams].sort((a, b) => b.points - a.points).map((t) => t._id);
 
     await fetch(`/api/submissions/${submissionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "approved", pointAllocation: adjustedAllocations }),
+      body: JSON.stringify({
+        status: "approved",
+        pointAllocation: adjustedAllocations,
+        reviewedAt: new Date().toISOString(),
+      }),
     });
 
     const updatedTeams = teams.map((t) => ({ ...t }));
@@ -112,16 +114,16 @@ export default function SubmissionHistory() {
       ),
     );
 
-    const top3After = [...updatedTeams].sort((a, b) => b.points - a.points).slice(0, 3);
+    const sortedAfter = [...updatedTeams].sort((a, b) => b.points - a.points);
     const positions = ["1st", "2nd", "3rd"] as const;
-    const firstChange = top3After.findIndex((t, i) => t._id !== sortedBefore[i]);
-    if (firstChange >= 0 && top3After[firstChange]) {
+    const firstChange = sortedAfter.slice(0, 3).findIndex((t, i) => t._id !== sortedBefore[i]);
+    if (firstChange >= 0 && sortedAfter[firstChange]) {
       await fetch("/api/rankings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: `${top3After[firstChange].teamName} is now in ${positions[firstChange]} place!`,
-          rankings: top3After.map((t) => t._id),
+          message: `${sortedAfter[firstChange].teamName} is now in ${positions[firstChange]} place!`,
+          rankings: sortedAfter.map((t) => t._id),
           source: "submission",
           submission: submissionId,
         }),
@@ -174,6 +176,7 @@ export default function SubmissionHistory() {
 
   const goToPage = (target: number) => {
     const clamped = Math.min(totalPages, Math.max(1, target));
+    justNavigatedRef.current = true;
     setPage(clamped);
     setPageInput(String(clamped));
   };
@@ -196,6 +199,10 @@ export default function SubmissionHistory() {
   };
 
   const handlePageInputBlur = () => {
+    if (justNavigatedRef.current) {
+      justNavigatedRef.current = false;
+      return;
+    }
     setPageInput(String(page));
   };
 
