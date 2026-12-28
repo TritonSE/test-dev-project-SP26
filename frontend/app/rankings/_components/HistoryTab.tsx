@@ -83,9 +83,12 @@ function formatMonthDay(date: Date) {
   return `${month}/${day}`;
 }
 
-// A social's date is when it was approved. But fall back to the event date if it has none
+// Use reviewedAt (local time). If missing, use date as written, without time zone conversion.
 function getReviewDate(submission: Submission) {
-  return new Date(submission.reviewedAt ?? submission.date);
+  if (submission.reviewedAt) return new Date(submission.reviewedAt);
+
+  const [year, month, day] = submission.date.slice(0, 10).split("-").map(Number);
+  return new Date(year, month - 1, day);
 }
 
 // When pvpHandling is no, nobody gets the PVP team's points, so they don't count
