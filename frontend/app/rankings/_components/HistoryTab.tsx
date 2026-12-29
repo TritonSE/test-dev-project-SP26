@@ -9,6 +9,8 @@ import HistoryRankChangePopup from "./HistoryRankChangePopup";
 import HistorySocialPopup from "./HistorySocialPopup";
 import HistoryWeeklyRankingPopup from "./HistoryWeeklyRankingPopup";
 
+import type { PhotoTag } from "./HistoryPhotoTags";
+
 type Submission = {
   _id: string;
   eventName: string;
@@ -18,6 +20,7 @@ type Submission = {
   pvpHandling: "yes" | "no";
   photoUrls?: string[];
   pointAllocation: { team: string; points: number }[]; // team is a team ID
+  tags: { photoIndex: number; member: string; x: number; y: number }[]; // member is a member ID
 };
 
 // What GET /api/rankings returns (see backend/src/models/Rankings.ts)
@@ -35,6 +38,12 @@ type Team = {
   teamName: string;
   points: number;
   isPVP: boolean;
+};
+
+// What GET /api/members returns (only the fields used here)
+type Member = {
+  _id: string;
+  name: string;
 };
 
 // One item in the feed: a social alert or a ranking alert
@@ -98,6 +107,17 @@ function getTotalPoints(submission: Submission, pvpTeamId?: string) {
     .reduce((sum, p) => sum + p.points, 0);
 }
 
+// Turn a submission's tags into member names for the photo popups
+function getPhotoTags(submission: Submission, members: Member[]): PhotoTag[] {
+  return submission.tags.map((tag) => ({
+    memberId: tag.member,
+    name: members.find((member) => member._id === tag.member)?.name ?? "Unknown member",
+    photoIndex: tag.photoIndex,
+    x: tag.x,
+    y: tag.y,
+  }));
+}
+
 // Turn a ranking's team IDs into names, in the same order, for the weekly ranking popup
 function getStandings(teamIds: string[], teams: Team[]) {
   return teamIds.map((id) => ({
@@ -110,22 +130,25 @@ export default function HistoryTab() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [rankings, setRankings] = useState<Ranking[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [openPopup, setOpenPopup] = useState<OpenPopup>(null);
 
   useEffect(() => {
     async function loadHistory() {
       try {
-        const [submissionsRes, rankingsRes, teamsRes] = await Promise.all([
+        const [submissionsRes, rankingsRes, teamsRes, membersRes] = await Promise.all([
           fetch("/api/submissions"),
           fetch("/api/rankings"),
           fetch("/api/teams"),
+          fetch("/api/members"),
         ]);
-        if (!submissionsRes.ok || !rankingsRes.ok || !teamsRes.ok) {
+        if (!submissionsRes.ok || !rankingsRes.ok || !teamsRes.ok || !membersRes.ok) {
           throw new Error("Failed to fetch history");
         }
         setSubmissions((await submissionsRes.json()) as Submission[]);
         setRankings((await rankingsRes.json()) as Ranking[]);
         setTeams((await teamsRes.json()) as Team[]);
+        setMembers((await membersRes.json()) as Member[]);
       } catch (error) {
         console.error("Error fetching history:", error);
       }
@@ -328,6 +351,7 @@ export default function HistoryTab() {
         <HistorySocialPopup
           eventName={openPopup.submission.eventName}
           photoUrls={openPopup.submission.photoUrls ?? []}
+          tags={getPhotoTags(openPopup.submission, members)}
           onClose={() => setOpenPopup(null)}
         />
       )}
@@ -345,6 +369,7 @@ export default function HistoryTab() {
           eventName={openPopup.submission?.eventName}
           points={openPopup.submission ? getTotalPoints(openPopup.submission, pvpTeamId) : 0}
           photoUrls={openPopup.submission?.photoUrls ?? []}
+          tags={openPopup.submission ? getPhotoTags(openPopup.submission, members) : []}
           onClose={() => setOpenPopup(null)}
         />
       )}

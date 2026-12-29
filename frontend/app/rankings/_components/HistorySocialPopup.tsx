@@ -2,17 +2,23 @@ import Image from "next/image";
 
 import styles from "../history.module.css";
 
+import HistoryPhotoTags from "./HistoryPhotoTags";
+
+import type { PhotoTag } from "./HistoryPhotoTags";
+
 const CLOSE_ICON_SIZE = 32;
 
 type HistorySocialPopupProps = {
   eventName: string;
   photoUrls: string[];
+  tags: PhotoTag[];
   onClose: () => void;
 };
 
 export default function HistorySocialPopup({
   eventName,
   photoUrls,
+  tags,
   onClose,
 }: HistorySocialPopupProps) {
   return (
@@ -32,9 +38,12 @@ export default function HistorySocialPopup({
         </div>
 
         <div className={styles.popupPhotos}>
-          {photoUrls.map((url) => (
-            // eslint-disable-next-line next/no-img-element
-            <img key={url} src={url} alt={eventName} className={styles.popupPhoto} />
+          {photoUrls.map((url, index) => (
+            <div key={url} className={styles.photoFrame}>
+              {/* eslint-disable-next-line next/no-img-element */}
+              <img src={url} alt={eventName} className={styles.popupPhoto} />
+              <HistoryPhotoTags tags={tags.filter((tag) => tag.photoIndex === index)} />
+            </div>
           ))}
         </div>
       </div>

@@ -41,6 +41,7 @@
   --radius-md: 0.75rem;
   --radius-lg: 1.5rem;
   --z-index-popup: 50;
+  --z-index-photo-tag: 4; /* above the front carousel photo (z-index 3) */
 
   --photo-aspect-ratio: 328 / 332; /* same as the submission form photos */
   --carousel-photo-width: 75%;
@@ -56,6 +57,15 @@
   --stack-scale-far: 0.8;
   --stack-opacity-far: 0.25;
   --shadow-button: 0 2px 4px rgb(0 0 0 / 15%);
+
+  /* photo tags (same look as the submission form) */
+  --color-tag: #606060;
+  --radius-pill: 9999px;
+  --tag-padding: 0.25rem 0.625rem;
+  --tag-dot-size: 0.5rem;
+  --tag-dot-gap: 0.125rem;
+  --shadow-tag: 0 4px 6px rgb(0 0 0 / 10%);
+  --shadow-tag-dot: 0 1px 3px rgb(0 0 0 / 25%);
 
   display: flex;
   flex-direction: column;
@@ -267,6 +277,7 @@
 }
 
 .popupPhoto {
+  display: block;
   width: 100%;
   aspect-ratio: var(--photo-aspect-ratio);
   object-fit: cover;
@@ -466,4 +477,49 @@
 
 .carouselNext {
   right: calc(var(--carousel-side-space) - var(--carousel-button-size) / 2);
+}
+
+/* ============================================================================
+   PHOTO TAGS
+   ============================================================================ */
+
+/* Holds a photo and its tags, so tags are placed relative to the photo */
+.photoFrame {
+  position: relative;
+}
+
+.tagMarker {
+  position: absolute;
+  z-index: var(--z-index-photo-tag);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  /* Center the tag on the spot, with the dot just above it */
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.tagLabel {
+  padding: var(--tag-padding);
+
+  background-color: var(--color-tag);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-tag);
+
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-white);
+  white-space: nowrap;
+}
+
+.tagDot {
+  width: var(--tag-dot-size);
+  height: var(--tag-dot-size);
+  margin-top: var(--tag-dot-gap);
+
+  background-color: var(--color-white);
+  border-radius: 50%;
+  box-shadow: var(--shadow-tag-dot);
 }

@@ -5,12 +5,16 @@ import { useRef, useState } from "react";
 
 import styles from "../history.module.css";
 
+import HistoryPhotoTags from "./HistoryPhotoTags";
+
+import type { PhotoTag } from "./HistoryPhotoTags";
 import type { TouchEvent } from "react";
 
 type HistoryRankChangePopupProps = {
   eventName?: string;
   points: number;
   photoUrls: string[];
+  tags: PhotoTag[];
   onClose: () => void;
 };
 
@@ -31,6 +35,7 @@ export default function HistoryRankChangePopup({
   eventName,
   points,
   photoUrls,
+  tags,
   onClose,
 }: HistoryRankChangePopupProps) {
   // Rankings without a social (source "pointsAdjustment") have no event
@@ -96,6 +101,9 @@ export default function HistoryRankChangePopup({
                     data-position={getPosition(index, current)}
                   />
                 ))}
+
+                {/* Only the front photo shows its tags */}
+                <HistoryPhotoTags tags={tags.filter((tag) => tag.photoIndex === current)} />
               </div>
 
               <button
