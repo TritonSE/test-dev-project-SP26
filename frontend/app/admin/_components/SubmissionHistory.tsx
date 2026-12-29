@@ -79,11 +79,21 @@ export default function SubmissionHistory() {
     }
   };
 
+  const toOrdinal = (n: number): string => {
+    if (n === 1) return "1st";
+    if (n === 2) return "2nd";
+    if (n === 3) return "3rd";
+    return `${n}th`;
+  };
+
   const handleApprove = async (
     submissionId: string,
     adjustedAllocations: { team: string; points: number }[],
   ) => {
-    const sortedBefore = [...teams].sort((a, b) => b.points - a.points).map((t) => t._id);
+    // Capture the ranking order before applying new points; tie-break by name for stability
+    const sortedBefore = [...teams]
+      .sort((a, b) => b.points - a.points || a.teamName.localeCompare(b.teamName))
+      .map((t) => t._id);
 
     await fetch(`/api/submissions/${submissionId}`, {
       method: "PATCH",
@@ -114,22 +124,64 @@ export default function SubmissionHistory() {
       ),
     );
 
-    const sortedAfter = [...updatedTeams].sort((a, b) => b.points - a.points);
-    const positions = ["1st", "2nd", "3rd"] as const;
-    const firstChange = sortedAfter.slice(0, 3).findIndex((t, i) => t._id !== sortedBefore[i]);
-    if (firstChange >= 0 && sortedAfter[firstChange]) {
+    const sortedAfter = [...updatedTeams].sort(
+      (a, b) => b.points - a.points || a.teamName.localeCompare(b.teamName),
+    );
+    const newRankingOrder = sortedAfter.map((t) => t._id);
+
+    // Find the team that moved up to the highest new position across all positions
+    const oldPositionById = new Map(sortedBefore.map((id, i) => [id, i]));
+    let bestMovedTeam: (typeof sortedAfter)[0] | null = null;
+    let bestMovedNewIndex = sortedAfter.length;
+    for (let i = 0; i < sortedAfter.length; i++) {
+      const team = sortedAfter[i];
+      const oldPos = oldPositionById.get(team._id) ?? i;
+      if (i < oldPos && i < bestMovedNewIndex) {
+        bestMovedNewIndex = i;
+        bestMovedTeam = team;
+      }
+    }
+
+    const rankingsRes = await fetch("/api/rankings");
+    const existingRankings = (await rankingsRes.json()) as Array<{
+      _id: string;
+      rankings: string[];
+      createdAt: string;
+    }>;
+
+    let shouldCreate: boolean;
+    if (existingRankings.length === 0) {
+      shouldCreate = true;
+    } else {
+      const now = Date.now();
+      const closest = existingRankings.reduce((best, r) =>
+        Math.abs(new Date(r.createdAt).getTime() - now) <
+        Math.abs(new Date(best.createdAt).getTime() - now)
+          ? r
+          : best,
+      );
+      const isSame =
+        closest.rankings.length === newRankingOrder.length &&
+        closest.rankings.every((id, i) => id.toString() === newRankingOrder[i]);
+      shouldCreate = !isSame;
+    }
+
+    if (shouldCreate) {
+      const featuredTeam = bestMovedTeam ?? sortedAfter[0];
+      const featuredIndex = bestMovedTeam !== null ? bestMovedNewIndex : 0;
       await fetch("/api/rankings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: `${sortedAfter[firstChange].teamName} is now in ${positions[firstChange]} place!`,
-          rankings: sortedAfter.map((t) => t._id),
+          message: `${featuredTeam.teamName} is now in ${toOrdinal(featuredIndex + 1)} place!`,
+          rankings: newRankingOrder,
           source: "submission",
           submission: submissionId,
         }),
       });
     }
 
+    const now = new Date().toISOString();
     setSubmissions((prev) =>
       prev.map((s) =>
         s._id === submissionId
@@ -137,7 +189,8 @@ export default function SubmissionHistory() {
               ...s,
               status: "approved",
               pointAllocation: adjustedAllocations,
-              updatedAt: new Date().toISOString(),
+              reviewedAt: now,
+              updatedAt: now,
             }
           : s,
       ),
@@ -146,17 +199,16 @@ export default function SubmissionHistory() {
   };
 
   const handleReject = async (submissionId: string) => {
+    const now = new Date().toISOString();
     await fetch(`/api/submissions/${submissionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "rejected" }),
+      body: JSON.stringify({ status: "rejected", reviewedAt: now }),
     });
 
     setSubmissions((prev) =>
       prev.map((s) =>
-        s._id === submissionId
-          ? { ...s, status: "rejected", updatedAt: new Date().toISOString() }
-          : s,
+        s._id === submissionId ? { ...s, status: "rejected", reviewedAt: now, updatedAt: now } : s,
       ),
     );
   };
