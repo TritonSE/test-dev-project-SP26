@@ -25,6 +25,8 @@
 }
 
 .avatar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   width: 42px;
   height: 42px;
@@ -34,6 +36,10 @@
   border-radius: 50%;
   background: #858585;
   color: #333;
+}
+
+.avatarImage {
+  object-fit: cover;
 }
 
 .avatar svg {

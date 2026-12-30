@@ -46,19 +46,15 @@ export const uploadFileToS3 = async (
   return uniqueFilename;
 };
 
-export const deleteFileFromS3 = async (fileKey: string): Promise<void> => {
-  const command = new DeleteObjectCommand({
-    Bucket: aws_s3_bucket_name,
-    Key: fileKey,
-  });
-
-  await s3Client.send(command);
-};
-
 export const getPresignedImageUrl = async (fileKey: string): Promise<string> => {
+  const resolvedKey =
+    fileKey.startsWith("http://") || fileKey.startsWith("https://")
+      ? new URL(fileKey).pathname.replace(/^\/+/, "")
+      : fileKey;
+
   const command = new GetObjectCommand({
     Bucket: aws_s3_bucket_name,
-    Key: fileKey,
+    Key: resolvedKey,
   });
 
   const signedUrl = await getSignedUrl(s3Client, command, {
@@ -66,4 +62,18 @@ export const getPresignedImageUrl = async (fileKey: string): Promise<string> => 
   });
 
   return signedUrl;
+};
+
+export const deleteFileFromS3 = async (fileKey: string): Promise<void> => {
+  const resolvedKey =
+    fileKey.startsWith("http://") || fileKey.startsWith("https://")
+      ? new URL(fileKey).pathname.replace(/^\/+/, "")
+      : fileKey;
+
+  await s3Client.send(
+    new DeleteObjectCommand({
+      Bucket: aws_s3_bucket_name,
+      Key: resolvedKey,
+    }),
+  );
 };

@@ -8,6 +8,7 @@ const NO_AWS_ACCESS_KEY_ID = "Could not find AWS_ACCESS_KEY_ID env variable";
 const NO_AWS_SECRET_ACCESS_KEY = "Could not find AWS_SECRET_ACCESS_KEY env variable";
 const NO_AWS_S3_BUCKET_NAME = "Could not find AWS_S3_BUCKET_NAME env variable";
 const NO_EXPIRATION_TIME = "Could not find EXPIRATION_TIME env variable";
+const NO_SESSION_SECRET = "Could not find SESSION_SECRET env variable";
 
 export class InternalError extends CustomError {
   static NO_APP_PORT = new InternalError(0, 500, NO_APP_PORT);
@@ -18,4 +19,5 @@ export class InternalError extends CustomError {
   static NO_AWS_SECRET_ACCESS_KEY = new InternalError(0, 500, NO_AWS_SECRET_ACCESS_KEY);
   static NO_AWS_S3_BUCKET_NAME = new InternalError(0, 500, NO_AWS_S3_BUCKET_NAME);
   static NO_EXPIRATION_TIME = new InternalError(0, 500, NO_EXPIRATION_TIME);
+  static NO_SESSION_SECRET = new InternalError(0, 500, NO_SESSION_SECRET);
 }
