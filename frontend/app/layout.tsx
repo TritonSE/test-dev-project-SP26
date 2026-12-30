@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono, Inter, Rubik } from "next/font/google";
 
+import { SessionProvider } from "./providers/SessionProvider";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
@@ -46,7 +47,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${rubik.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <SessionProvider>{children}</SessionProvider>
+      </body>
     </html>
   );
 }

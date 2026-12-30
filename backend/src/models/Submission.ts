@@ -1,4 +1,5 @@
 import { Schema, model } from "mongoose";
+
 import type { InferSchemaType } from "mongoose";
 
 const submissionSchema = new Schema(
@@ -71,8 +72,33 @@ const submissionSchema = new Schema(
     pvpTargetTeam: {
       type: Schema.Types.ObjectId,
       ref: "Team",
-      required(this: { pvpHandling: string }): boolean {
+      required(this: { pvpHandling?: string }) {
         return this.pvpHandling === "yes";
+      },
+      validate: {
+        validator(this: { pvpHandling?: string }, value: unknown) {
+          if (this.pvpHandling === "no") {
+            return value == null;
+          }
+          return true;
+        },
+        message: "pvpTargetTeam must not be set when pvpHandling is no.",
+      },
+    },
+    pvpPoints: {
+      type: Number,
+      min: 0,
+      required(this: { pvpHandling?: string }) {
+        return this.pvpHandling === "yes";
+      },
+      validate: {
+        validator(this: { pvpHandling?: string }, value: unknown) {
+          if (this.pvpHandling === "no") {
+            return value == null;
+          }
+          return typeof value === "number" && Number.isFinite(value) && value >= 0;
+        },
+        message: "pvpPoints must not be set when pvpHandling is no.",
       },
     },
     status: {
