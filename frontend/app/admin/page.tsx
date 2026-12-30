@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import SubmissionHistory from "./_components/SubmissionHistory";
 import Teams from "./_components/Teams";
 import styles from "./admin.module.css";
 
@@ -35,6 +36,7 @@ export default function AdminPage() {
           <h1>Admin workspace</h1>
         </div>
         <Teams />
+        <SubmissionHistory />
       </div>
     </main>
   );

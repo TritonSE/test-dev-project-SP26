@@ -37,6 +37,26 @@ export const getRankings = async (_req: Request, res: Response) => {
   }
 };
 
+export const createRanking = async (req: Request, res: Response) => {
+  try {
+    const { message, rankings, source, submission } = req.body as {
+      message: string;
+      rankings: string[];
+      source: "submission" | "pointsAdjustment";
+      submission?: string;
+    };
+    if (!message || !rankings || !source) {
+      return res.status(400).json({ error: "message, rankings, and source are required." });
+    }
+    const newRanking = new Ranking({ message, rankings, source, submission: submission ?? null });
+    const saved = await newRanking.save();
+    res.status(201).json(saved);
+  } catch (error) {
+    console.error("Error creating ranking:", error);
+    res.status(500).json({ error: "Failed to create ranking" });
+  }
+};
+
 export const deleteRanking = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
