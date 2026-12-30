@@ -22,6 +22,7 @@ type Submission = {
   _id: string;
   eventName: string;
   date: string;
+  status: "pending" | "approved" | "rejected";
   pointAllocation: Array<{
     team: string | { _id: string };
     points: number;
@@ -46,8 +47,10 @@ export default function Rankings({ sortedTeams, submissions, loadedTeamImages }:
 
   const getRecentSubmission = (teamId: string) => {
     const match = submissions
-      .filter((submission) =>
-        submission.pointAllocation.some((allocation) => getTeamId(allocation.team) === teamId),
+      .filter(
+        (submission) =>
+          submission.status === "approved" &&
+          submission.pointAllocation.some((allocation) => getTeamId(allocation.team) === teamId),
       )
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
 
