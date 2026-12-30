@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 import { mapSubmissionToOverlayData } from "./overlayData";
@@ -180,7 +181,14 @@ export default function SubmissionCard({ submission, teams, members, onApprove, 
               style={{ cursor: submission.photoUrls.length > 0 ? "pointer" : "default" }}
             >
               {submission.photoUrls.length > 0 ? (
-                <img src={submission.photoUrls[0]} alt="photo" className={styles.photoThumb} />
+                <Image
+                  src={submission.photoUrls[0]}
+                  alt="photo"
+                  width={36}
+                  height={36}
+                  className={styles.photoThumb}
+                  unoptimized
+                />
               ) : (
                 <PhotoIcon />
               )}

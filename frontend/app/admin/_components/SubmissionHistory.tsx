@@ -55,29 +55,29 @@ export default function SubmissionHistory() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [subRes, teamRes, memberRes] = await Promise.all([
+          fetch("/api/submissions"),
+          fetch("/api/teams"),
+          fetch("/api/members"),
+        ]);
+        const subData = (await subRes.json()) as Submission[];
+        const teamData = (await teamRes.json()) as Team[];
+        const memberData = (await memberRes.json()) as Member[];
+        subData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setSubmissions(subData);
+        setTeams(teamData);
+        setMembers(memberData);
+      } catch (err) {
+        console.error("Failed to fetch data", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     void fetchData();
   }, []);
-
-  const fetchData = async () => {
-    try {
-      const [subRes, teamRes, memberRes] = await Promise.all([
-        fetch("/api/submissions"),
-        fetch("/api/teams"),
-        fetch("/api/members"),
-      ]);
-      const subData = (await subRes.json()) as Submission[];
-      const teamData = (await teamRes.json()) as Team[];
-      const memberData = (await memberRes.json()) as Member[];
-      subData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setSubmissions(subData);
-      setTeams(teamData);
-      setMembers(memberData);
-    } catch (err) {
-      console.error("Failed to fetch data", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const toOrdinal = (n: number): string => {
     if (n === 1) return "1st";

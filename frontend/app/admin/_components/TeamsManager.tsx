@@ -12,7 +12,12 @@ type RankingEntry = {
   createdAt: string;
 };
 
-const POSITIONS = ["1st", "2nd", "3rd"] as const;
+const toOrdinal = (position: number) => {
+  if (position === 1) return "1st";
+  if (position === 2) return "2nd";
+  if (position === 3) return "3rd";
+  return `${position}th`;
+};
 
 export default function TeamsManager() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -21,21 +26,21 @@ export default function TeamsManager() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const fetchTeams = async () => {
+      try {
+        const res = await fetch("/api/teams");
+        const data = (await res.json()) as Team[];
+        setTeams(data);
+        setDraftPoints(Object.fromEntries(data.map((t) => [t._id, t.points])));
+      } catch (err) {
+        console.error("Failed to fetch teams", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     void fetchTeams();
   }, []);
-
-  const fetchTeams = async () => {
-    try {
-      const res = await fetch("/api/teams");
-      const data = (await res.json()) as Team[];
-      setTeams(data);
-      setDraftPoints(Object.fromEntries(data.map((t) => [t._id, t.points])));
-    } catch (err) {
-      console.error("Failed to fetch teams", err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSave = async (teamId: string) => {
     setSaving((prev) => ({ ...prev, [teamId]: true }));
@@ -60,20 +65,24 @@ export default function TeamsManager() {
       )[0];
 
       const prevIds = mostRecent?.rankings ?? [];
-      const rankingChanged = !mostRecent || sortedAfterIds.some((id, i) => id !== prevIds[i]);
+      const oldPositionById = new Map(prevIds.map((id, index) => [id, index]));
+      let messageTeam: Team | undefined;
+      let messagePosition = sortedAfter.length;
 
-      if (rankingChanged) {
-        const firstChange = sortedAfter
-          .slice(0, 3)
-          .findIndex((t, i) => t._id !== (prevIds[i] ?? ""));
-        const changeIdx = firstChange >= 0 ? firstChange : 0;
-        const messageTeam = sortedAfter[changeIdx];
+      for (const [index, team] of sortedAfter.entries()) {
+        const oldPosition = oldPositionById.get(team._id);
+        if (oldPosition !== undefined && index < oldPosition && index < messagePosition) {
+          messageTeam = team;
+          messagePosition = index;
+        }
+      }
 
+      if (messageTeam) {
         await fetch("/api/rankings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: `${messageTeam?.teamName ?? "A team"} is now in ${POSITIONS[changeIdx]} place!`,
+            message: `${messageTeam.teamName} is now in ${toOrdinal(messagePosition + 1)} place!`,
             rankings: sortedAfterIds,
             source: "pointsAdjustment",
             submission: null,
