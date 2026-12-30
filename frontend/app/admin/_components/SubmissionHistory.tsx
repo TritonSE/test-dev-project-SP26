@@ -65,7 +65,6 @@ export default function SubmissionHistory() {
         const subData = (await subRes.json()) as Submission[];
         const teamData = (await teamRes.json()) as Team[];
         const memberData = (await memberRes.json()) as Member[];
-        subData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setSubmissions(subData);
         setTeams(teamData);
         setMembers(memberData);
@@ -223,8 +222,20 @@ export default function SubmissionHistory() {
   const filtered =
     activeFilter === "all" ? submissions : submissions.filter((s) => s.status === activeFilter);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
-  const paginated = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const sorted = [...filtered].sort((a, b) => {
+    const aDate = a.status === "pending" ? a.createdAt : (a.reviewedAt ?? a.createdAt);
+    const bDate = b.status === "pending" ? b.createdAt : (b.reviewedAt ?? b.createdAt);
+    return new Date(bDate).getTime() - new Date(aDate).getTime();
+  });
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / ITEMS_PER_PAGE));
+  const paginated = sorted.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const sortLabel =
+    activeFilter === "pending"
+      ? "Newest submitted first"
+      : activeFilter === "all"
+        ? "Newest first"
+        : "Newest reviewed first";
 
   const goToPage = (target: number) => {
     const clamped = Math.min(totalPages, Math.max(1, target));
@@ -316,7 +327,7 @@ export default function SubmissionHistory() {
               strokeLinejoin="round"
             />
           </svg>
-          Newest submitted first
+          {sortLabel}
         </span>
       </div>
 
