@@ -30,6 +30,7 @@ type Submission = {
   _id: string;
   eventName: string;
   date: string;
+  status: "pending" | "approved" | "rejected";
   pointAllocation: Array<{
     team: string | { _id: string };
     points: number;
@@ -179,7 +180,13 @@ function RankingsPageContent() {
     );
   }
 
-  return <Rankings teams={teams} submissions={submissions} loadedTeamImages={loadedTeamImages} />;
+  return (
+    <Rankings
+      sortedTeams={sortedTeams}
+      submissions={submissions}
+      loadedTeamImages={loadedTeamImages}
+    />
+  );
 }
 
 export default function RankingsPage() {
