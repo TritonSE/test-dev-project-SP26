@@ -7,18 +7,16 @@
 
 .topBar {
   display: flex;
-  min-height: 70px;
+  height: 70px;
   align-items: center;
   justify-content: space-between;
   padding: 0 48px;
-  border-bottom: 2px solid #408dd1;
   background: #0c2b35;
   color: #f7fafb;
 }
 
 .brand,
 .navigation,
-.profile,
 .sectionHeading,
 .sectionTitle,
 .teamTitle,
@@ -31,20 +29,17 @@
   gap: 12px;
 }
 
-.brand div,
-.profileName {
+.brand div {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.brand strong,
-.profile strong {
+.brand strong {
   font-size: 12px;
 }
 
-.brand span,
-.profile small {
+.brand span {
   color: #a9bac0;
   font-size: 10px;
 }
@@ -61,34 +56,28 @@
 }
 
 .activeNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 9px 16px;
   border-radius: 6px;
-  background: #21444e;
+  background: #123943;
   color: white;
   font-weight: 600;
 }
 
-.profile {
-  gap: 9px;
-  padding-left: 20px;
-  border-left: 1px solid #3b555d;
+.adminIcon {
+  width: 18px;
+  height: 16px;
+  flex: none;
+  color: #b7c5c9;
 }
 
-.chevron {
-  color: #a9bac0;
-  font-size: 12px;
-}
-
-.avatar {
-  display: grid;
-  width: 28px;
+.navDivider {
+  width: 1px;
   height: 28px;
-  place-items: center;
-  border-radius: 50%;
-  background: #e2edf2;
-  color: #193945;
-  font-size: 10px;
-  font-weight: 700;
+  flex: none;
+  background: #3b555d;
 }
 
 .content {
@@ -107,9 +96,11 @@
 
 .pageHeading h1 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  color: #0c2b35;
+  font-family: var(--font-karla), Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 150%;
 }
 
 .section {
@@ -127,14 +118,22 @@
 
 .sectionTitle h2 {
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  color: #0c2b35;
+  font-family: var(--font-karla), Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
 }
 
-.count,
 .sectionNote {
   color: #718995;
   font-size: 10px;
+}
+
+.count {
+  color: #627984;
+  font-family: var(--font-karla), Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .teamGrid {
@@ -150,6 +149,10 @@
   border: 1px solid #dce5e9;
   border-radius: 9px;
   background: white;
+}
+
+.teamCardEditing {
+  border-color: #438fd0;
 }
 
 .teamAccent {
@@ -185,7 +188,7 @@
 .teamInfo {
   flex: 1;
   min-height: 98px;
-  padding: 12px 13px;
+  padding: 16px 18px;
 }
 
 .teamTitle {
@@ -201,7 +204,7 @@
 }
 
 .teamTitle h3 {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -212,7 +215,7 @@
 
 .teamTitle p strong {
   color: #14323c;
-  font-size: 17px;
+  font-size: 19px;
 }
 
 .teamTitle p span {
@@ -221,35 +224,40 @@
 
 .teamInfo h4 {
   margin-top: 9px;
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .memberNames {
   margin-top: 4px;
-  color: #65777e;
-  font-size: 10px;
+  color: #5b656a;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .teamFooter {
   box-sizing: border-box;
-  height: 46px;
-  min-height: 46px;
+  height: 84px;
+  min-height: 84px;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 18px;
   border-top: 1px solid #e6ecef;
   background: #f8fafb;
   color: #718995;
-  font-size: 10px;
+  font-size: 12px;
+}
+
+.teamFooterEditing {
+  background: #edf6ff;
 }
 
 .teamFooter button {
   border: 1px solid #dce5e9;
   border-radius: 4px;
-  background: white;
+  background: #f8fafb;
   color: #31505b;
   font: inherit;
-  padding: 7px 9px;
+  padding: 10px 12px;
   cursor: pointer;
 }
 
@@ -264,17 +272,16 @@
 
 .pointsInputLabel {
   display: flex;
-  min-width: 0;
+  flex: 0 0 88px;
   align-items: center;
-  flex: 1;
 }
 
 .pointsInput {
-  width: 64px;
+  width: 88px;
   min-width: 0;
-  padding: 5px;
+  padding: 8px 10px;
   border: 1px solid #438fd0;
-  border-radius: 4px;
+  border-radius: 5px;
   color: #12313b;
   font: inherit;
 }
@@ -282,7 +289,7 @@
 .teamEditActions {
   display: flex;
   flex-shrink: 0;
-  gap: 4px;
+  gap: 8px;
 }
 
 .visuallyHidden {
@@ -340,13 +347,8 @@
     gap: 9px;
   }
 
-  .navigation > a,
-  .profileName {
+  .navigation > a {
     display: none;
-  }
-
-  .profile {
-    padding-left: 9px;
   }
 
   .pageHeading {

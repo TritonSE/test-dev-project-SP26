@@ -152,7 +152,10 @@ export default function Teams() {
             const color = teamColors[team.teamName] ?? "blue";
 
             return (
-              <article className={styles.teamCard} key={team._id}>
+              <article
+                className={`${styles.teamCard} ${isEditing ? styles.teamCardEditing : ""}`}
+                key={team._id}
+              >
                 <div className={`${styles.teamAccent} ${styles[color]}`} />
                 <div className={styles.teamInfo}>
                   <div className={styles.teamTitle}>
@@ -166,7 +169,9 @@ export default function Teams() {
                     {members.length ? members.join(", ") : "No members assigned"}
                   </p>
                 </div>
-                <div className={styles.teamFooter}>
+                <div
+                  className={`${styles.teamFooter} ${isEditing ? styles.teamFooterEditing : ""}`}
+                >
                   {isEditing ? (
                     <form
                       className={styles.teamEditForm}
