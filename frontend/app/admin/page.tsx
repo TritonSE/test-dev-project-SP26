@@ -1,40 +1,51 @@
-// =============================================================================
-// SCREEN: Admin Panel  (/admin)
-// =============================================================================
-// PURPOSE: VP Operations / President review queue for flagged submissions.
-//          Desktop-only view.
-//
-// WHAT TO BUILD HERE:
-//   - Protected route — redirect if user is not an admin
-//   - Queue of ALL submissions (most recent first)
-//   - For each submission, admins can:
-//       ✅ Approve  — points apply to leaderboard
-//       ❌ Reject   — points withheld
-//       ✏️  Adjust  — manually change point values before approving
-//   - Team management section:
-//       - List of teams with their members
-//       - Ability to manually add/subtract points (for offenses or special cases)
-//       - e.g. assign PVP points to a specific team for cross-team socials
-//
-// DATA NEEDED FROM BACKEND:
-//   GET    /api/submissions          →  all submissions with status
-//   PATCH  /api/submissions/:id      →  body: { status: "approved"|"rejected", points? }
-//   GET    /api/teams                →  teams with members + point totals
-//   POST   /api/teams/:id/points     →  body: { delta, reason } — manual point adjust
-//
-// NOTES:
-//   - Desktop only (no mobile optimization needed)
-//   - This is marked as V2 in scope — build the skeleton now, implement later
-// =============================================================================
+import Image from "next/image";
+
+import SubmissionHistory from "./_components/SubmissionHistory";
+import Teams from "./_components/Teams";
+import styles from "./admin.module.css";
 
 export default function AdminPage() {
   return (
-    <main>
-      <h1>Admin Panel</h1>
-      {/* TODO: Check admin auth — redirect if not authorized */}
-      {/* TODO: Section 1 — All submissions list with approve/reject/adjust */}
-      {/* TODO: Section 2 — Team management + manual point adjustment */}
-      <p>Admin review queue goes here.</p>
+    <main className={styles.page}>
+      <header className={styles.topBar}>
+        <div className={styles.brand}>
+          <Image src="/tse-logo.svg" alt="" width={40} height={48} />
+          <div>
+            <strong>Triton Software Engineering</strong>
+            <span>Social points tracker</span>
+          </div>
+        </div>
+        <nav className={styles.navigation} aria-label="Main navigation">
+          <a href="/rankings">Leaderboard</a>
+          <span className={styles.activeNav}>
+            <svg aria-hidden="true" className={styles.adminIcon} viewBox="0 0 20 20" fill="none">
+              <path
+                d="M10 2.5 17 5.2v4.3c0 3.8-2.8 6.8-7 8.5-4.2-1.7-7-4.7-7-8.5V5.2l7-2.7Z"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              <path
+                d="m7.5 9.8 1.7 1.7 3.4-3.4"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Admin
+          </span>
+          <span className={styles.navDivider} aria-hidden="true" />
+        </nav>
+      </header>
+
+      <div className={styles.content}>
+        <div className={styles.pageHeading}>
+          <h1>Admin workspace</h1>
+        </div>
+        <Teams />
+        <SubmissionHistory />
+      </div>
     </main>
   );
 }
